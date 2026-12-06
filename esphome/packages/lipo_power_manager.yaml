@@ -14,7 +14,7 @@
 #   1 = ADAPTIVE HYBRID (Default)   : Modem Sleep during daytime when SoC > 35%;
 #                                     Touch-Armed Deep Sleep during Quiet Hours
 #                                     (23:00-06:00) or when SoC <= 35% (~1.2mA)
-#   2 = MAX BATTERY (Deep Sleep)    : Wakes every 15m via PCF8563/Timer OR
+#   2 = MAX BATTERY (Deep Sleep)    : Wakes every ${max_battery_sleep_duration} via Timer OR
 #                                     instantly on the GPIO21 top wake button!
 #
 # Critical Battery Protection (< vbat_critical, 3.32V) is debounced over a ~60s
@@ -246,6 +246,19 @@ globals:
     restore_value: false
     initial_value: 'false'
 
+  # millis() when Home Assistant API first connected this wake (enables early timer-wake sleep)
+  - id: api_connected_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+
+  # True when Home Assistant reports nobody is home (e.g. zone.home == 0 / person not_home).
+  # Persisted in RTC memory across Deep Sleep wakes; extends sleep to ${away_sleep_duration} (6h).
+  - id: is_away_mode
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+
   # True right before entering Deep Sleep so the UI renders the sleep/wake prompt
   - id: is_going_to_sleep
     type: bool
@@ -440,10 +453,10 @@ binary_sensor:
       return id(is_charging_state);
 
 # ==============================================================================
-# Periodic Power State Evaluation Interval (5s)
+# Periodic Power State Evaluation Interval (2s for fast early-sleep on timer wakes)
 # ==============================================================================
 interval:
-  - interval: 5s
+  - interval: 2s
     then:
       - script.execute: evaluate_power_state
 
@@ -469,6 +482,44 @@ script:
           id(session_refreshed) = true;
       - component.update: epaper_display
 
+  # Hardware peripheral teardown prior to ESP32-S3 Deep Sleep:
+  # 1. Sends GT911 I2C sleep command (0x8040 = 0x05) to drop touch IC from ~1.5-8mA to ~70uA.
+  # 2. Shifts 0x00 into the 74HCT4094D EPD power register (equivalent to epd_poweroff_all())
+  #    to cut VPOS/VNEG + POWER_EN and extinguish the onboard blue LED (~3-15mA saved).
+  - id: prepare_deep_sleep_peripherals
+    mode: single
+    then:
+      - lambda: |-
+          // 1. Put GT911 capacitive touch controller into hardware Sleep Mode
+          //    GT911 datasheet requires TOUCH_INT (GPIO47) driven LOW before writing 0x8040 = 0x05
+          gpio_set_direction(GPIO_NUM_47, GPIO_MODE_OUTPUT);
+          gpio_set_level(GPIO_NUM_47, 0);
+          delay(5);
+          const uint8_t gt911_sleep_cmd[3] = {0x80, 0x40, 0x05};
+          id(i2c_bus).write(0x5D, gt911_sleep_cmd, sizeof(gt911_sleep_cmd));
+          id(i2c_bus).write(0x14, gt911_sleep_cmd, sizeof(gt911_sleep_cmd));
+          delay(10);
+
+          // 2. Cut all ED047TC1 EPD rails via 74HCT4094D shift register (epd_poweroff_all)
+          //    CFG_DATA = GPIO13, CFG_CLK = GPIO12, CFG_STR = GPIO0
+          gpio_set_direction(GPIO_NUM_13, GPIO_MODE_OUTPUT);
+          gpio_set_direction(GPIO_NUM_12, GPIO_MODE_OUTPUT);
+          gpio_set_direction(GPIO_NUM_0,  GPIO_MODE_OUTPUT);
+          gpio_set_level(GPIO_NUM_0,  0);
+          gpio_set_level(GPIO_NUM_13, 0);
+          gpio_set_level(GPIO_NUM_12, 0);
+          for (int i = 0; i < 8; i++) {
+            gpio_set_level(GPIO_NUM_12, 1);
+            delayMicroseconds(2);
+            gpio_set_level(GPIO_NUM_12, 0);
+            delayMicroseconds(2);
+          }
+          gpio_set_level(GPIO_NUM_0, 1);
+          delayMicroseconds(2);
+          gpio_set_level(GPIO_NUM_0, 0);
+          // Release GPIO0 (BOOT pull-up) to input to avoid 10k pull-up current draw in sleep
+          gpio_set_direction(GPIO_NUM_0, GPIO_MODE_INPUT);
+
   - id: enter_touch_armed_deep_sleep
     mode: single
     then:
@@ -478,28 +529,45 @@ script:
           then:
             - logger.log: "OTA active or Stay-Awake lock is ON — skipping Deep Sleep"
           else:
-            - logger.log: "Rendering sleep wake-hint overlay and entering Touch-Armed Deep Sleep (GPIO21 Wake + 15m Timer)"
+            - logger.log: "Rendering sleep wake-hint overlay, powering down peripherals, and entering Deep Sleep (${max_battery_sleep_duration} Timer + GPIO21 Wake)"
             - lambda: |-
                 id(is_going_to_sleep) = true;
+                id(session_refreshed) = true;
                 // Remember pre-sleep voltage for next-wake discharge comparison
                 float v = id(lipo_voltage).state;
                 if (!isnan(v) && v >= 2.80f) id(prev_wake_vbat) = v;
             - component.update: epaper_display
-            - delay: 1000ms
+            - delay: 150ms
+            - script.execute: prepare_deep_sleep_peripherals
             - lambda: |-
                 gpio_set_direction(GPIO_NUM_21, GPIO_MODE_INPUT);
                 gpio_set_pull_mode(GPIO_NUM_21, GPIO_PULLUP_ONLY);
                 delay(5);
                 if (gpio_get_level(GPIO_NUM_21) == 0) {
-                  ESP_LOGW("power", "GPIO21 is LOW at sleep entry — arming HIGH-level wake on GPIO21 + 15m timer");
+                  uint64_t sleep_sec = id(is_away_mode)
+                      ? (uint64_t)atoi("${away_sleep_sec}")
+                      : (uint64_t)atoi("${max_battery_sleep_sec}");
+                  uint64_t sleep_us = sleep_sec * 1000000ULL;
+                  if (sleep_us < 60000000ULL) sleep_us = 1800ULL * 1000000ULL;
+                  ESP_LOGW("power", "GPIO21 is LOW at sleep entry — arming HIGH-level wake on GPIO21 + %llus timer",
+                           (unsigned long long)sleep_sec);
                   gpio_set_pull_mode(GPIO_NUM_21, GPIO_PULLDOWN_ONLY);
                   esp_sleep_enable_ext0_wakeup(GPIO_NUM_21, 1);
-                  esp_sleep_enable_timer_wakeup(900ULL * 1000000ULL);
+                  esp_sleep_enable_timer_wakeup(sleep_us);
                   esp_deep_sleep_start();
                 }
-            - deep_sleep.enter:
-                id: deep_sleep_ctrl
-                sleep_duration: 15min
+            - if:
+                condition:
+                  lambda: 'return id(is_away_mode);'
+                then:
+                  - logger.log: "Away Mode active (nobody home) — entering extended ${away_sleep_duration} Deep Sleep"
+                  - deep_sleep.enter:
+                      id: deep_sleep_ctrl
+                      sleep_duration: ${away_sleep_duration}
+                else:
+                  - deep_sleep.enter:
+                      id: deep_sleep_ctrl
+                      sleep_duration: ${max_battery_sleep_duration}
 
   # Confirmed critical discharge: render lock screen, then 15-minute hibernate.
   # Wakes on the 15m timer (or GPIO21 top button) and re-checks, so connecting
@@ -508,7 +576,7 @@ script:
     mode: single
     then:
       - component.update: epaper_display
-      - delay: 1500ms
+      - delay: 250ms
       - if:
           condition:
             lambda: |-
@@ -516,6 +584,7 @@ script:
                      !id(ha_stay_awake_ota).state && id(power_mode_index) != 0;
           then:
             - logger.log: "Entering 15-minute Critical Battery Hibernate (GPIO21 Wake + 15m USB-C Auto-Recovery Check)"
+            - script.execute: prepare_deep_sleep_peripherals
             - deep_sleep.enter:
                 id: deep_sleep_ctrl
                 sleep_duration: 15min
@@ -569,6 +638,10 @@ script:
           if (id(ota_in_progress) || id(ha_stay_awake_ota).state) {
             reset_critical();
             id(deep_sleep_ctrl).prevent_deep_sleep();
+            if (id(is_timer_wake)) {
+              id(is_timer_wake) = false;
+              if (!id(session_refreshed)) id(request_screen_refresh).execute();
+            }
             return;
           }
 
@@ -576,6 +649,10 @@ script:
           //    (NEVER enters Critical Battery Hibernate)
           if (id(power_mode_index) == 0) {
             reset_critical();
+            if (id(is_timer_wake)) {
+              id(is_timer_wake) = false;
+              if (!id(session_refreshed)) id(request_screen_refresh).execute();
+            }
             return;
           }
 
@@ -637,14 +714,20 @@ script:
 
           // 4. Respect Awake Window:
           //    - Physical RST / Cold Boot: 120s grace window so ESPHome can compile & upload OTA
-          //    - Untouched 15m timer wake: brief sync window (${timer_wake_sync_sec} = 12s)
+          //    - Untouched timer wake: finishes early 2.5s after HA API connects, or caps at ${timer_wake_sync_sec} (8s)
           //    - Interactive touch/button wake: 30s in Max Battery (Mode 2), 90s in Adaptive Hybrid (Mode 1)
           if (id(is_cold_boot) && millis() < 120000UL) {
             return;
           }
           if (id(is_timer_wake)) {
+            uint32_t now_ms = millis();
+            if (id(ha_api).is_connected() && id(api_connected_ms) == 0) {
+              id(api_connected_ms) = now_ms ? now_ms : 1UL;
+            }
+            bool early_sync_done = (id(api_connected_ms) > 0 &&
+                (uint32_t)(now_ms - id(api_connected_ms)) >= 2500UL);
             uint32_t sync_limit_ms = (uint32_t)(atoi("${timer_wake_sync_sec}")) * 1000UL;
-            if (millis() < sync_limit_ms) {
+            if (!early_sync_done && now_ms < sync_limit_ms) {
               return;
             }
           } else {
@@ -657,7 +740,7 @@ script:
             }
           }
 
-          // 5. Mode 2: Max Battery — Enter Touch-Armed Deep Sleep as soon as idle/sync completes
+          // 5. Mode 2: Max Battery — Enter Deep Sleep as soon as idle/sync completes
           if (id(power_mode_index) == 2) {
             id(enter_touch_armed_deep_sleep).execute();
             return;
@@ -683,6 +766,15 @@ script:
           // USB-C powered panels with weak/removed cells stay live during daytime
           bool low_soc = (!isnan(soc) && soc <= soc_thresh && !id(lipo_charging).state &&
                           !id(usb_power_inferred) && !isnan(vbat) && vbat >= 2.80f);
-          if (in_quiet_hours || low_soc) {
+          bool away_sleep = (id(is_away_mode) && !id(lipo_charging).state &&
+                             !id(usb_power_inferred) && !isnan(vbat) && vbat >= 2.80f);
+          if (in_quiet_hours || low_soc || away_sleep) {
             id(enter_touch_armed_deep_sleep).execute();
+          } else if (id(is_timer_wake)) {
+            // Woke up from overnight sleep into active daytime: transition to awake mode and render once
+            id(is_timer_wake) = false;
+            id(last_touch_ms) = millis();
+            if (!id(session_refreshed)) {
+              id(request_screen_refresh).execute();
+            }
           }

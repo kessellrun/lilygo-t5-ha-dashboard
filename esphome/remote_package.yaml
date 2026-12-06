@@ -18,8 +18,13 @@ substitutions:
   vbat_critical: "3.32"
   hybrid_sleep_soc_threshold: "35"
   inactivity_timeout_sec: "90"
-  timer_wake_sync_sec: "12"
+  timer_wake_sync_sec: "8"
   max_battery_touch_timeout_sec: "30"
+  max_battery_sleep_duration: "30min"
+  max_battery_sleep_sec: "1800"
+  away_sleep_duration: "6h"
+  away_sleep_sec: "21600"
+  entity_home_occupancy: "zone.home"
   quiet_start_hour: "23"
   quiet_end_hour: "6"
 
@@ -97,31 +102,44 @@ esphome:
   friendly_name: ${friendly_name}
   comment: "LilyGo T5 4.7 E-Paper [H716] Touch & LiPo Dashboard for Home Assistant"
   on_boot:
-    priority: 250.0
-    then:
-      - lambda: |-
-          auto cause = esp_sleep_get_wakeup_cause();
-          if (cause == ESP_SLEEP_WAKEUP_EXT0 || cause == ESP_SLEEP_WAKEUP_EXT1 || cause == ESP_SLEEP_WAKEUP_GPIO) {
-            id(wake_reason_text).publish_state("GPIO21 Wake Button");
-            id(is_timer_wake) = false;
-            id(is_cold_boot) = false;
-            id(last_touch_ms) = millis();
-          } else if (cause == ESP_SLEEP_WAKEUP_TIMER) {
-            id(wake_reason_text).publish_state("PCF8563 / 15m Timer");
-            id(is_timer_wake) = true;
-            id(is_cold_boot) = false;
-            id(last_touch_ms) = 0;
-          } else {
-            id(wake_reason_text).publish_state("Cold Boot / USB Reset");
-            id(is_timer_wake) = false;
-            id(is_cold_boot) = true;
-            id(last_touch_ms) = millis();
-          }
-          // Critical Battery lock screen is only shown once re-confirmed this session
-          id(critical_hibernate_latched) = false;
-          id(lipo_voltage).update();
-      - delay: 2s
-      - script.execute: request_screen_refresh
+    - priority: 800.0
+      then:
+        - lambda: |-
+            // Wake GT911 capacitive touch controller from hardware I2C sleep
+            // (pulse TOUCH_INT GPIO47 HIGH >= 5ms before I2C / touchscreen setup)
+            gpio_set_direction(GPIO_NUM_47, GPIO_MODE_OUTPUT);
+            gpio_set_level(GPIO_NUM_47, 1);
+            delay(10);
+            gpio_set_direction(GPIO_NUM_47, GPIO_MODE_INPUT);
+    - priority: 250.0
+      then:
+        - lambda: |-
+            auto cause = esp_sleep_get_wakeup_cause();
+            if (cause == ESP_SLEEP_WAKEUP_EXT0 || cause == ESP_SLEEP_WAKEUP_EXT1 || cause == ESP_SLEEP_WAKEUP_GPIO) {
+              id(wake_reason_text).publish_state("GPIO21 Wake Button");
+              id(is_timer_wake) = false;
+              id(is_cold_boot) = false;
+              id(last_touch_ms) = millis();
+            } else if (cause == ESP_SLEEP_WAKEUP_TIMER) {
+              id(wake_reason_text).publish_state("PCF8563 / Timer");
+              id(is_timer_wake) = true;
+              id(is_cold_boot) = false;
+              id(last_touch_ms) = 0;
+            } else {
+              id(wake_reason_text).publish_state("Cold Boot / USB Reset");
+              id(is_timer_wake) = false;
+              id(is_cold_boot) = true;
+              id(last_touch_ms) = millis();
+            }
+            // Critical Battery lock screen is only shown once re-confirmed this session
+            id(critical_hibernate_latched) = false;
+            id(lipo_voltage).update();
+        - delay: 2s
+        - if:
+            condition:
+              lambda: 'return !id(is_timer_wake);'
+            then:
+              - script.execute: request_screen_refresh
 
 packages:
   hardware_h716: !include packages/hardware_h716.yaml
@@ -381,7 +399,7 @@ display:
       it.print(318, 16, id(font_mdi_22), COLOR_ON, TextAlign::TOP_LEFT, wifi_icon);
 
       const char *mode_label = "ADAPTIVE HYBRID";
-      if (id(is_going_to_sleep)) mode_label = "SLEEPING";
+      if (id(is_going_to_sleep)) mode_label = id(is_away_mode) ? "AWAY SLEEP (6H)" : "SLEEPING";
       else if (id(power_mode_index) == 0) mode_label = "ALWAYS ONLINE";
       else if (id(power_mode_index) == 2) mode_label = "MAX BATTERY";
 
@@ -607,7 +625,7 @@ display:
         static const ModeCard kModes[3] = {
           { 20, 0, "1. ALWAYS ONLINE",   "Modem Sleep • Use for OTA"},
           {335, 1, "2. ADAPTIVE HYBRID", "Day Live • Night/Low Sleep"},
-          {650, 2, "3. MAX BATTERY",     "15m Timer + IO21 Btn Wake"}
+          {650, 2, "3. MAX BATTERY",     "30m Timer + IO21 Btn Wake"}
         };
         for (int i = 0; i < 3; i++) {
           bool sel = (cur_mode == kModes[i].mode_idx);

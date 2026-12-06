@@ -169,7 +169,7 @@ inline void render_header(esphome::display::Display &it) {
   it.print(318, 16, &id(font_mdi_22), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_LEFT, wifi_icon);
 
   const char *mode_label = "ADAPTIVE HYBRID";
-  if (id(is_going_to_sleep)) mode_label = "SLEEPING";
+  if (id(is_going_to_sleep)) mode_label = id(is_away_mode) ? "AWAY SLEEP (6H)" : "SLEEPING";
   else if (id(power_mode_index) == 0) mode_label = "ALWAYS ONLINE";
   else if (id(power_mode_index) == 2) mode_label = "MAX BATTERY";
 
@@ -555,7 +555,7 @@ inline void render_tab_power(esphome::display::Display &it) {
   static const ModeCard kModes[3] = {
     { 20, 0, "1. ALWAYS ONLINE",   "Modem Sleep • Use for OTA"},
     {335, 1, "2. ADAPTIVE HYBRID", "Day Live • Night/Low Sleep"},
-    {650, 2, "3. MAX BATTERY",     "15m Timer + IO21 Btn Wake"}
+    {650, 2, "3. MAX BATTERY",     "30m Timer + IO21 Btn Wake"}
   };
 
   for (int i = 0; i < 3; i++) {

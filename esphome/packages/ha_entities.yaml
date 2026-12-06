@@ -25,7 +25,11 @@ binary_sensor:
             else:
               - logger.log: "OTA Stay-Awake helper disabled — resuming normal power management"
               - deep_sleep.allow: deep_sleep_ctrl
-        - script.execute: request_screen_refresh
+        - if:
+            condition:
+              lambda: 'return x || !id(is_timer_wake);'
+            then:
+              - script.execute: request_screen_refresh
 
 # ==============================================================================
 # 2. Text Sensors — Tab 0 Controls (Supports both Lights/Switches & Scenes),
@@ -44,7 +48,7 @@ text_sensor:
             } else if (x == "off" || x == "OFF") {
               if (id(ctrl_1_state)) { id(ctrl_1_state) = false; changed = true; }
             }
-            if (changed && id(active_tab) == 0) {
+            if (changed && id(active_tab) == 0 && !id(is_timer_wake)) {
               id(request_screen_refresh).execute();
             }
 
@@ -60,7 +64,7 @@ text_sensor:
             } else if (x == "off" || x == "OFF") {
               if (id(ctrl_2_state)) { id(ctrl_2_state) = false; changed = true; }
             }
-            if (changed && id(active_tab) == 0) {
+            if (changed && id(active_tab) == 0 && !id(is_timer_wake)) {
               id(request_screen_refresh).execute();
             }
 
@@ -76,7 +80,7 @@ text_sensor:
             } else if (x == "off" || x == "OFF") {
               if (id(ctrl_3_state)) { id(ctrl_3_state) = false; changed = true; }
             }
-            if (changed && id(active_tab) == 0) {
+            if (changed && id(active_tab) == 0 && !id(is_timer_wake)) {
               id(request_screen_refresh).execute();
             }
 
@@ -92,7 +96,7 @@ text_sensor:
             } else if (x == "off" || x == "OFF") {
               if (id(ctrl_4_state)) { id(ctrl_4_state) = false; changed = true; }
             }
-            if (changed && id(active_tab) == 0) {
+            if (changed && id(active_tab) == 0 && !id(is_timer_wake)) {
               id(request_screen_refresh).execute();
             }
 
@@ -108,7 +112,7 @@ text_sensor:
             } else if (x == "off" || x == "OFF") {
               if (id(ctrl_5_state)) { id(ctrl_5_state) = false; changed = true; }
             }
-            if (changed && id(active_tab) == 0) {
+            if (changed && id(active_tab) == 0 && !id(is_timer_wake)) {
               id(request_screen_refresh).execute();
             }
 
@@ -124,7 +128,7 @@ text_sensor:
             } else if (x == "off" || x == "OFF") {
               if (id(ctrl_6_state)) { id(ctrl_6_state) = false; changed = true; }
             }
-            if (changed && id(active_tab) == 0) {
+            if (changed && id(active_tab) == 0 && !id(is_timer_wake)) {
               id(request_screen_refresh).execute();
             }
   - platform: homeassistant
@@ -134,7 +138,7 @@ text_sensor:
       then:
         - if:
             condition:
-              lambda: 'return id(active_tab) == 1;'
+              lambda: 'return id(active_tab) == 1 && !id(is_timer_wake);'
             then:
               - script.execute: request_screen_refresh
 
@@ -147,7 +151,7 @@ text_sensor:
       then:
         - if:
             condition:
-              lambda: 'return id(active_tab) == 1;'
+              lambda: 'return id(active_tab) == 1 && !id(is_timer_wake);'
             then:
               - script.execute: request_screen_refresh
 
@@ -158,7 +162,7 @@ text_sensor:
       then:
         - if:
             condition:
-              lambda: 'return id(active_tab) == 2;'
+              lambda: 'return id(active_tab) == 2 && !id(is_timer_wake);'
             then:
               - script.execute: request_screen_refresh
 
@@ -170,7 +174,7 @@ text_sensor:
       then:
         - if:
             condition:
-              lambda: 'return id(active_tab) == 2;'
+              lambda: 'return id(active_tab) == 2 && !id(is_timer_wake);'
             then:
               - script.execute: request_screen_refresh
 
@@ -191,7 +195,40 @@ text_sensor:
             } else {
               id(power_mode_index) = 1;
             }
-        - script.execute: request_screen_refresh
+        - if:
+            condition:
+              lambda: 'return !id(is_timer_wake);'
+            then:
+              - script.execute: request_screen_refresh
+        - script.execute: evaluate_power_state
+
+  # Presence / Home Occupancy (defaults to built-in Home Assistant `zone.home` person count)
+  # Supports zone.home ("0" vs "1"+), person.* ("home" vs "not_home"/zone), or binary_sensor/input_boolean ("on"/"off").
+  # When nobody is home, Deep Sleep extends to ${away_sleep_duration} (default 6h) to maximize LiPo battery life.
+  - platform: homeassistant
+    id: ha_home_occupancy
+    entity_id: ${entity_home_occupancy}
+    on_value:
+      then:
+        - lambda: |-
+            if (x.empty() || x == "unknown" || x == "unavailable") {
+              return;
+            }
+            bool is_home = (x == "home" || x == "Home" || x == "on" || x == "ON" ||
+                            x == "true" || x == "TRUE");
+            if (!is_home) {
+              char *endptr = nullptr;
+              float count = strtof(x.c_str(), &endptr);
+              if (endptr != x.c_str() && *endptr == '\0' && count > 0.0f) {
+                is_home = true;
+              }
+            }
+            bool away = !is_home;
+            if (id(is_away_mode) != away) {
+              id(is_away_mode) = away;
+              ESP_LOGI("power", "Home occupancy '%s' -> Away Sleep Mode: %s",
+                       x.c_str(), away ? "ON (${away_sleep_duration})" : "OFF (${max_battery_sleep_duration})");
+            }
         - script.execute: evaluate_power_state
 
   # Diagnostic Wake Reason reported to Home Assistant and rendered on Tab 3
@@ -211,7 +248,7 @@ text_sensor:
         - component.update: ha_hvac_target_temp
         - if:
             condition:
-              lambda: 'return id(active_tab) == 2;'
+              lambda: 'return id(active_tab) == 2 && !id(is_timer_wake);'
             then:
               - script.execute: request_screen_refresh
 

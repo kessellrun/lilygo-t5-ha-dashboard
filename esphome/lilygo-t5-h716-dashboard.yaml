@@ -45,8 +45,16 @@ substitutions:
   inactivity_timeout_sec: "90"
   # Interactive awake window after a touch/button wake in Max Battery mode
   max_battery_touch_timeout_sec: "30"
-  # Brief awake window for periodic 15-minute timer wakes when untouched
-  timer_wake_sync_sec: "12"
+  # Max awake sync cap for periodic timer wakes when untouched (sleeps early 2.5s after HA API connects)
+  timer_wake_sync_sec: "8"
+  # Deep Sleep duration for Max Battery / Adaptive Hybrid sleep cycles (30min = 48 wakes/day; set 60min for ultra-long runtime)
+  max_battery_sleep_duration: "30min"
+  max_battery_sleep_sec: "1800"
+  # Extended Deep Sleep duration when Home Assistant reports nobody is home (e.g. zone.home == 0)
+  away_sleep_duration: "6h"
+  away_sleep_sec: "21600"
+  # Home Assistant occupancy entity (defaults to built-in `zone.home` person count; also accepts `person.*` or `binary_sensor.*`)
+  entity_home_occupancy: "zone.home"
 
   # ----------------------------------------------------------------------------
   # 4. Quiet Hours (Overnight Deep Sleep Window in 24-Hour Local Time)
@@ -139,32 +147,45 @@ esphome:
   includes:
     - include/epd_dashboard_ui.h
   on_boot:
-    priority: 250.0
-    then:
-      - lambda: |-
-          // Determine ESP32-S3 wakeup cause for diagnostics & power management
-          auto cause = esp_sleep_get_wakeup_cause();
-          if (cause == ESP_SLEEP_WAKEUP_EXT0 || cause == ESP_SLEEP_WAKEUP_EXT1 || cause == ESP_SLEEP_WAKEUP_GPIO) {
-            id(wake_reason_text).publish_state("GPIO21 Wake Button");
-            id(is_timer_wake) = false;
-            id(is_cold_boot) = false;
-            id(last_touch_ms) = millis();
-          } else if (cause == ESP_SLEEP_WAKEUP_TIMER) {
-            id(wake_reason_text).publish_state("PCF8563 / 15m Timer");
-            id(is_timer_wake) = true;
-            id(is_cold_boot) = false;
-            id(last_touch_ms) = 0;
-          } else {
-            id(wake_reason_text).publish_state("Cold Boot / USB Reset");
-            id(is_timer_wake) = false;
-            id(is_cold_boot) = true;
-            id(last_touch_ms) = millis();
-          }
-          // Critical Battery lock screen is only shown once re-confirmed this session
-          id(critical_hibernate_latched) = false;
-          id(lipo_voltage).update();
-      - delay: 2s
-      - script.execute: request_screen_refresh
+    - priority: 800.0
+      then:
+        - lambda: |-
+            // Wake GT911 capacitive touch controller from hardware I2C sleep
+            // (pulse TOUCH_INT GPIO47 HIGH >= 5ms before I2C / touchscreen setup)
+            gpio_set_direction(GPIO_NUM_47, GPIO_MODE_OUTPUT);
+            gpio_set_level(GPIO_NUM_47, 1);
+            delay(10);
+            gpio_set_direction(GPIO_NUM_47, GPIO_MODE_INPUT);
+    - priority: 250.0
+      then:
+        - lambda: |-
+            // Determine ESP32-S3 wakeup cause for diagnostics & power management
+            auto cause = esp_sleep_get_wakeup_cause();
+            if (cause == ESP_SLEEP_WAKEUP_EXT0 || cause == ESP_SLEEP_WAKEUP_EXT1 || cause == ESP_SLEEP_WAKEUP_GPIO) {
+              id(wake_reason_text).publish_state("GPIO21 Wake Button");
+              id(is_timer_wake) = false;
+              id(is_cold_boot) = false;
+              id(last_touch_ms) = millis();
+            } else if (cause == ESP_SLEEP_WAKEUP_TIMER) {
+              id(wake_reason_text).publish_state("PCF8563 / Timer");
+              id(is_timer_wake) = true;
+              id(is_cold_boot) = false;
+              id(last_touch_ms) = 0;
+            } else {
+              id(wake_reason_text).publish_state("Cold Boot / USB Reset");
+              id(is_timer_wake) = false;
+              id(is_cold_boot) = true;
+              id(last_touch_ms) = millis();
+            }
+            // Critical Battery lock screen is only shown once re-confirmed this session
+            id(critical_hibernate_latched) = false;
+            id(lipo_voltage).update();
+        - delay: 2s
+        - if:
+            condition:
+              lambda: 'return !id(is_timer_wake);'
+            then:
+              - script.execute: request_screen_refresh
 
 # ==============================================================================
 # Modular Firmware Packages
