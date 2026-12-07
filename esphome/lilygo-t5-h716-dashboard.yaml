@@ -150,12 +150,20 @@ esphome:
     - priority: 800.0
       then:
         - lambda: |-
+            // Release deep-sleep pin holds on 74HCT4094D shift register pins
+            gpio_hold_dis(GPIO_NUM_12);
+            gpio_hold_dis(GPIO_NUM_13);
             // Wake GT911 capacitive touch controller from hardware I2C sleep
-            // (pulse TOUCH_INT GPIO47 HIGH >= 5ms before I2C / touchscreen setup)
+            // (pulse both GPIO47 & GPIO16 HIGH >= 5ms before I2C / touchscreen setup)
             gpio_set_direction(GPIO_NUM_47, GPIO_MODE_OUTPUT);
             gpio_set_level(GPIO_NUM_47, 1);
+            gpio_set_direction(GPIO_NUM_16, GPIO_MODE_OUTPUT);
+            gpio_set_level(GPIO_NUM_16, 1);
             delay(10);
             gpio_set_direction(GPIO_NUM_47, GPIO_MODE_INPUT);
+            gpio_set_pull_mode(GPIO_NUM_47, GPIO_FLOATING);
+            gpio_set_direction(GPIO_NUM_16, GPIO_MODE_INPUT);
+            gpio_set_pull_mode(GPIO_NUM_16, GPIO_FLOATING);
     - priority: 250.0
       then:
         - lambda: |-
