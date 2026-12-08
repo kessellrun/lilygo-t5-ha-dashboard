@@ -243,17 +243,23 @@ inline void render_navbar(esphome::display::Display &it) {
   };
 
   int cur_tab = id(active_tab);
+  bool sleep_safe = id(is_going_to_sleep);
   for (int i = 0; i < 4; i++) {
     bool active = (cur_tab == i);
-    if (active) {
+    bool invert_tab = active && !sleep_safe;
+    if (invert_tab) {
       it.filled_rectangle(kTabs[i].x, NAVBAR_Y + 2, kTabs[i].w, NAVBAR_H - 2, esphome::display::COLOR_ON);
     } else {
       it.filled_rectangle(kTabs[i].x, NAVBAR_Y + 2, kTabs[i].w, NAVBAR_H - 2, esphome::display::COLOR_OFF);
       if (i > 0) {
         it.line(kTabs[i].x, NAVBAR_Y + 2, kTabs[i].x, SCREEN_H, esphome::display::COLOR_ON);
       }
+      if (active) {
+        // Screen-safe sleep indicator: thin top bar instead of full solid-black fill
+        it.filled_rectangle(kTabs[i].x + 12, NAVBAR_Y + 2, kTabs[i].w - 24, 5, esphome::display::COLOR_ON);
+      }
     }
-    auto fg = active ? esphome::display::COLOR_OFF : esphome::display::COLOR_ON;
+    auto fg = invert_tab ? esphome::display::COLOR_OFF : esphome::display::COLOR_ON;
     int cx = kTabs[i].x + kTabs[i].w / 2;
     int icon_x = (i == 3) ? (cx - 42) : (cx - 54);
     int text_x = cx + 12;
@@ -294,12 +300,14 @@ inline void render_tab_controls(esphome::display::Display &it, const DashboardLa
   };
 
   int active_count = 0;
+  bool sleep_safe = id(is_going_to_sleep);
   for (int i = 0; i < 6; i++) {
     bool is_on = cards[i].state;
     if (is_on) active_count++;
-    draw_card(it, cards[i].x, cards[i].y, 290, 170, is_on, 2);
+    bool invert_card = is_on && !sleep_safe;
+    draw_card(it, cards[i].x, cards[i].y, 290, 170, invert_card, (is_on && sleep_safe) ? 5 : 2);
 
-    auto fg = is_on ? esphome::display::COLOR_OFF : esphome::display::COLOR_ON;
+    auto fg = invert_card ? esphome::display::COLOR_OFF : esphome::display::COLOR_ON;
     const char *ico = is_on ? cards[i].icon_on : cards[i].icon_off;
     const char *st_txt = is_on ? cards[i].state_on_label : cards[i].state_off_label;
 
@@ -558,10 +566,12 @@ inline void render_tab_power(esphome::display::Display &it) {
     {650, 2, "3. MAX BATTERY",     "30m Timer + IO21 Btn Wake"}
   };
 
+  bool sleep_safe = id(is_going_to_sleep);
   for (int i = 0; i < 3; i++) {
     bool sel = (cur_mode == kModes[i].mode_idx);
-    draw_card(it, kModes[i].x, 66, 290, 76, sel, 2);
-    auto fg = sel ? esphome::display::COLOR_OFF : esphome::display::COLOR_ON;
+    bool invert_card = sel && !sleep_safe;
+    draw_card(it, kModes[i].x, 66, 290, 76, invert_card, (sel && sleep_safe) ? 5 : 2);
+    auto fg = invert_card ? esphome::display::COLOR_OFF : esphome::display::COLOR_ON;
 
     it.print(kModes[i].x + 14, 78, &id(font_bold_18), fg, esphome::display::TextAlign::TOP_LEFT, kModes[i].title);
     it.print(kModes[i].x + 276, 81, &id(font_bold_14), fg, esphome::display::TextAlign::TOP_RIGHT,
@@ -781,6 +791,9 @@ inline void render_tab_power(esphome::display::Display &it) {
 // ==============================================================================
 inline void render_dashboard(esphome::display::Display &it, const DashboardLabels &labels) {
   it.fill(esphome::display::COLOR_OFF);
+  if (id(clean_wipe_pass)) {
+    return;
+  }
 
   // Critical Battery Hibernate lock screen: ONLY once a critical discharge has been
   // confirmed (~60s window) by evaluate_power_state — never on raw ADC dips
@@ -810,11 +823,11 @@ inline void render_dashboard(esphome::display::Display &it, const DashboardLabel
 
   render_navbar(it);
 
-  // Sleep/Wake callout banner with upward pointer aligned to the top-edge button above the dot (x=632)
+  // Screen-safe Sleep/Wake callout banner (white fill + crisp border to avoid ghosting during sleep)
   if (id(is_going_to_sleep)) {
-    draw_card(it, 452, 56, 360, 26, true, 1);
+    draw_card(it, 452, 56, 360, 26, false, 2);
     it.filled_triangle(632, 48, 624, 56, 640, 56, esphome::display::COLOR_ON);
-    it.print(632, 62, &id(font_bold_14), esphome::display::COLOR_OFF, esphome::display::TextAlign::TOP_CENTER,
+    it.print(632, 62, &id(font_bold_14), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_CENTER,
              "SLEEPING • PRESS TOP BUTTON TO WAKE");
   }
 }

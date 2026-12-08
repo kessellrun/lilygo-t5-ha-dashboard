@@ -272,6 +272,12 @@ globals:
     restore_value: false
     initial_value: 'false'
 
+  # True during Pass 1 of trigger_full_clean_refresh to push a pure-white anti-ghosting wipe
+  - id: clean_wipe_pass
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
   # PCF8563 RTC-backed cumulative elapsed time (seconds) spent in each power mode
   # Persisted across Deep Sleep cycles; resets when a new USB-C charge cycle completes.
   - id: mode_0_sec
@@ -483,8 +489,11 @@ script:
   - id: trigger_full_clean_refresh
     mode: single
     then:
-      - logger.log: "Triggering full black-white-clear anti-ghosting E-Paper cycle"
+      - logger.log: "Triggering 2-pass white-wipe anti-ghosting E-Paper clean cycle"
+      - lambda: 'id(clean_wipe_pass) = true;'
+      - component.update: epaper_display
       - lambda: |-
+          id(clean_wipe_pass) = false;
           id(refresh_counter) = 0;
           id(session_refreshed) = true;
       - component.update: epaper_display

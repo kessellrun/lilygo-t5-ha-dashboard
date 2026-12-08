@@ -363,6 +363,9 @@ display:
       };
 
       it.fill(COLOR_OFF);
+      if (id(clean_wipe_pass)) {
+        return;
+      }
 
       // 1. Critical Battery Hibernate lock screen: ONLY once a critical discharge has
       //    been confirmed (~60s window) by evaluate_power_state — never on raw ADC dips
@@ -477,11 +480,13 @@ display:
           {650, 265, "${label_ctrl_6}", "${subtitle_ctrl_6}", "\U000F0594", "\U000F0594", id(ctrl_6_state), is_scene[5] ? "ACTIVE" : "ON", is_scene[5] ? "TAP TO RUN" : "OFF" }
         };
         int active_count = 0;
+        bool sleep_safe = id(is_going_to_sleep);
         for (int i = 0; i < 6; i++) {
           bool is_on = cards[i].state;
           if (is_on) active_count++;
-          draw_card(cards[i].x, cards[i].y, 290, 170, is_on, 2);
-          auto fg = is_on ? COLOR_OFF : COLOR_ON;
+          bool invert_card = is_on && !sleep_safe;
+          draw_card(cards[i].x, cards[i].y, 290, 170, invert_card, (is_on && sleep_safe) ? 5 : 2);
+          auto fg = invert_card ? COLOR_OFF : COLOR_ON;
           const char *ico = is_on ? cards[i].icon_on : cards[i].icon_off;
           const char *st_txt = is_on ? cards[i].state_on_label : cards[i].state_off_label;
           it.print(cards[i].x + 22, cards[i].y + 22, id(font_mdi_32), fg, TextAlign::TOP_LEFT, ico);
@@ -638,10 +643,12 @@ display:
           {335, 1, "2. ADAPTIVE HYBRID", "Day Live • Night/Low Sleep"},
           {650, 2, "3. MAX BATTERY",     "30m Timer + IO21 Btn Wake"}
         };
+        bool sleep_safe = id(is_going_to_sleep);
         for (int i = 0; i < 3; i++) {
           bool sel = (cur_mode == kModes[i].mode_idx);
-          draw_card(kModes[i].x, 66, 290, 76, sel, 2);
-          auto fg = sel ? COLOR_OFF : COLOR_ON;
+          bool invert_card = sel && !sleep_safe;
+          draw_card(kModes[i].x, 66, 290, 76, invert_card, (sel && sleep_safe) ? 5 : 2);
+          auto fg = invert_card ? COLOR_OFF : COLOR_ON;
           it.print(kModes[i].x + 14, 78, id(font_bold_18), fg, TextAlign::TOP_LEFT, kModes[i].title);
           it.print(kModes[i].x + 276, 81, id(font_bold_14), fg, TextAlign::TOP_RIGHT, sel ? "ACTIVE" : "SELECT");
           it.print(kModes[i].x + 14, 108, id(font_regular_14), fg, TextAlign::TOP_LEFT, kModes[i].subtitle);
@@ -833,15 +840,20 @@ display:
         {480, 240, "\U000F050F", "CLIMATE"},
         {720, 240, "\U000F0079", "POWER"}
       };
+      bool sleep_safe_nav = id(is_going_to_sleep);
       for (int i = 0; i < 4; i++) {
         bool active = (cur_tab == i);
-        if (active) {
+        bool invert_tab = active && !sleep_safe_nav;
+        if (invert_tab) {
           it.filled_rectangle(kTabs[i].x, NAVBAR_Y + 2, kTabs[i].w, NAVBAR_H - 2, COLOR_ON);
         } else {
           it.filled_rectangle(kTabs[i].x, NAVBAR_Y + 2, kTabs[i].w, NAVBAR_H - 2, COLOR_OFF);
           if (i > 0) it.line(kTabs[i].x, NAVBAR_Y + 2, kTabs[i].x, SCREEN_H, COLOR_ON);
+          if (active) {
+            it.filled_rectangle(kTabs[i].x + 12, NAVBAR_Y + 2, kTabs[i].w - 24, 5, COLOR_ON);
+          }
         }
-        auto fg = active ? COLOR_OFF : COLOR_ON;
+        auto fg = invert_tab ? COLOR_OFF : COLOR_ON;
         int cx = kTabs[i].x + kTabs[i].w / 2;
         int icon_x = (i == 3) ? (cx - 42) : (cx - 54);
         int text_x = cx + 12;
@@ -850,7 +862,7 @@ display:
       }
 
       if (id(is_going_to_sleep)) {
-        draw_card(452, 56, 360, 26, true, 1);
+        draw_card(452, 56, 360, 26, false, 2);
         it.filled_triangle(632, 48, 624, 56, 640, 56, COLOR_ON);
-        it.print(632, 62, id(font_bold_14), COLOR_OFF, TextAlign::TOP_CENTER, "SLEEPING • PRESS TOP BUTTON TO WAKE");
+        it.print(632, 62, id(font_bold_14), COLOR_ON, TextAlign::TOP_CENTER, "SLEEPING • PRESS TOP BUTTON TO WAKE");
       }
