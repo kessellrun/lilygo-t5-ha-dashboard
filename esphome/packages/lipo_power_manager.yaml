@@ -259,6 +259,13 @@ globals:
     restore_value: true
     initial_value: 'false'
 
+  # Set true right before entering Deep Sleep so wake detection never falsely
+  # enters the 120s cold-boot OTA grace window if wakeup_cause returns 0.
+  - id: entered_deep_sleep
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+
   # True right before entering Deep Sleep so the UI renders the sleep/wake prompt
   - id: is_going_to_sleep
     type: bool
@@ -483,22 +490,19 @@ script:
       - component.update: epaper_display
 
   # Hardware peripheral teardown prior to ESP32-S3 Deep Sleep:
-  # 1. Drives BOTH GT911 INT candidate pins (GPIO47 & GPIO16 across H716 revisions) LOW and sends
-  #    GT911 I2C sleep command (0x8040 = 0x05), logging the ACK result.
+  # 1. Drives GT911 INT (GPIO47) LOW and sends GT911 I2C sleep command (0x8040 = 0x05),
+  #    logging the ACK result (0x5D=0 confirms sleep).
   # 2. Shifts 0x00 into the 74HCT4094D EPD power register (equivalent to epd_poweroff_all())
-  #    and holds CFG_CLK/CFG_DATA LOW so the shift register cannot glitch in deep sleep.
-  # 3. Isolates EPD parallel bus, I2C, and ADC pins (INPUT + FLOATING) to stop GPIO back-feeding
-  #    into the unpowered ED047TC1 panel and external pull-ups while RTC_PERIPH stays on for GPIO21.
+  #    to cut VPOS/VNEG + POWER_EN and extinguish the onboard blue LED.
+  # 3. Isolates non-strapping EPD parallel bus, I2C, and ADC pins (INPUT + FLOATING) to stop
+  #    GPIO back-feeding into the unpowered ED047TC1 panel while avoiding strapping pins (GPIO3/46).
   - id: prepare_deep_sleep_peripherals
     mode: single
     then:
       - lambda: |-
-          // 1. Put GT911 capacitive touch controller into hardware Sleep Mode
-          //    Drive both GPIO47 and GPIO16 LOW (covers all T5-4.7-S3 PCB revisions) before 0x8040 = 0x05
+          // 1. Put GT911 capacitive touch controller into hardware Sleep Mode (0x8040 = 0x05)
           gpio_set_direction(GPIO_NUM_47, GPIO_MODE_OUTPUT);
           gpio_set_level(GPIO_NUM_47, 0);
-          gpio_set_direction(GPIO_NUM_16, GPIO_MODE_OUTPUT);
-          gpio_set_level(GPIO_NUM_16, 0);
           delay(5);
           const uint8_t gt911_sleep_cmd[3] = {0x80, 0x40, 0x05};
           auto err_5d = id(i2c_bus).write(0x5D, gt911_sleep_cmd, sizeof(gt911_sleep_cmd));
@@ -508,8 +512,6 @@ script:
 
           // 2. Cut all ED047TC1 EPD rails via 74HCT4094D shift register (epd_poweroff_all)
           //    CFG_DATA = GPIO13, CFG_CLK = GPIO12, CFG_STR = GPIO0
-          gpio_hold_dis(GPIO_NUM_12);
-          gpio_hold_dis(GPIO_NUM_13);
           gpio_set_direction(GPIO_NUM_13, GPIO_MODE_OUTPUT);
           gpio_set_direction(GPIO_NUM_12, GPIO_MODE_OUTPUT);
           gpio_set_direction(GPIO_NUM_0,  GPIO_MODE_OUTPUT);
@@ -525,18 +527,16 @@ script:
           gpio_set_level(GPIO_NUM_0, 1);
           delayMicroseconds(2);
           gpio_set_level(GPIO_NUM_0, 0);
-          // Hold CLK & DATA LOW during deep sleep so 74HCT4094D cannot clock when GPIO0 floats
-          gpio_hold_en(GPIO_NUM_12);
-          gpio_hold_en(GPIO_NUM_13);
           gpio_set_direction(GPIO_NUM_0, GPIO_MODE_INPUT);
           gpio_set_pull_mode(GPIO_NUM_0, GPIO_FLOATING);
 
-          // 3. Isolate EPD 8-bit parallel bus, I2C, touch INT, and ADC pins to stop back-feeding
+          // 3. Isolate non-strapping EPD parallel bus, I2C, touch INT, and ADC pins
+          //    (intentionally excludes strapping pins GPIO3/GPIO46 and SD_MISO GPIO16)
           static const gpio_num_t kIsolatePins[] = {
-            GPIO_NUM_3,  GPIO_NUM_4,  GPIO_NUM_5,  GPIO_NUM_6,
-            GPIO_NUM_7,  GPIO_NUM_9,  GPIO_NUM_10, GPIO_NUM_14,
-            GPIO_NUM_16, GPIO_NUM_17, GPIO_NUM_18, GPIO_NUM_38,
-            GPIO_NUM_40, GPIO_NUM_41, GPIO_NUM_46, GPIO_NUM_47
+            GPIO_NUM_4,  GPIO_NUM_5,  GPIO_NUM_6,  GPIO_NUM_7,
+            GPIO_NUM_9,  GPIO_NUM_10, GPIO_NUM_14, GPIO_NUM_17,
+            GPIO_NUM_18, GPIO_NUM_38, GPIO_NUM_40, GPIO_NUM_41,
+            GPIO_NUM_47
           };
           for (gpio_num_t p : kIsolatePins) {
             gpio_reset_pin(p);
@@ -557,6 +557,7 @@ script:
             - lambda: |-
                 id(is_going_to_sleep) = true;
                 id(session_refreshed) = true;
+                id(entered_deep_sleep) = true;
                 // Remember pre-sleep voltage for next-wake discharge comparison
                 float v = id(lipo_voltage).state;
                 if (!isnan(v) && v >= 2.80f) id(prev_wake_vbat) = v;
@@ -608,6 +609,7 @@ script:
                      !id(ha_stay_awake_ota).state && id(power_mode_index) != 0;
           then:
             - logger.log: "Entering 15-minute Critical Battery Hibernate (GPIO21 Wake + 15m USB-C Auto-Recovery Check)"
+            - lambda: 'id(entered_deep_sleep) = true;'
             - script.execute: prepare_deep_sleep_peripherals
             - deep_sleep.enter:
                 id: deep_sleep_ctrl

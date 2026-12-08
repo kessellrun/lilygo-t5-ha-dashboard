@@ -150,25 +150,23 @@ esphome:
     - priority: 800.0
       then:
         - lambda: |-
-            // Release deep-sleep pin holds on 74HCT4094D shift register pins
-            gpio_hold_dis(GPIO_NUM_12);
-            gpio_hold_dis(GPIO_NUM_13);
             // Wake GT911 capacitive touch controller from hardware I2C sleep
-            // (pulse both GPIO47 & GPIO16 HIGH >= 5ms before I2C / touchscreen setup)
+            // (pulse TOUCH_INT GPIO47 HIGH >= 5ms before I2C / touchscreen setup)
             gpio_set_direction(GPIO_NUM_47, GPIO_MODE_OUTPUT);
             gpio_set_level(GPIO_NUM_47, 1);
-            gpio_set_direction(GPIO_NUM_16, GPIO_MODE_OUTPUT);
-            gpio_set_level(GPIO_NUM_16, 1);
             delay(10);
             gpio_set_direction(GPIO_NUM_47, GPIO_MODE_INPUT);
             gpio_set_pull_mode(GPIO_NUM_47, GPIO_FLOATING);
-            gpio_set_direction(GPIO_NUM_16, GPIO_MODE_INPUT);
-            gpio_set_pull_mode(GPIO_NUM_16, GPIO_FLOATING);
     - priority: 250.0
       then:
         - lambda: |-
-            // Determine ESP32-S3 wakeup cause for diagnostics & power management
+            // Determine ESP32-S3 wakeup cause & reset reason for diagnostics & power management
             auto cause = esp_sleep_get_wakeup_cause();
+            auto reset_reason = esp_reset_reason();
+            bool was_sleeping = id(entered_deep_sleep);
+            id(entered_deep_sleep) = false;
+            ESP_LOGI("power", "Boot: wakeup_cause=%d, reset_reason=%d, entered_deep_sleep=%d",
+                     (int)cause, (int)reset_reason, (int)was_sleeping);
             if (cause == ESP_SLEEP_WAKEUP_EXT0 || cause == ESP_SLEEP_WAKEUP_EXT1 || cause == ESP_SLEEP_WAKEUP_GPIO) {
               id(wake_reason_text).publish_state("GPIO21 Wake Button");
               id(is_timer_wake) = false;
@@ -176,6 +174,11 @@ esphome:
               id(last_touch_ms) = millis();
             } else if (cause == ESP_SLEEP_WAKEUP_TIMER) {
               id(wake_reason_text).publish_state("PCF8563 / Timer");
+              id(is_timer_wake) = true;
+              id(is_cold_boot) = false;
+              id(last_touch_ms) = 0;
+            } else if (was_sleeping) {
+              id(wake_reason_text).publish_state("Timer (RTC Guard)");
               id(is_timer_wake) = true;
               id(is_cold_boot) = false;
               id(last_touch_ms) = 0;
