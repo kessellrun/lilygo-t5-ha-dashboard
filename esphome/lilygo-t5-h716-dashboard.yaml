@@ -16,6 +16,7 @@ substitutions:
   # ----------------------------------------------------------------------------
   device_name: "lilygo-t5-h716-dashboard"
   friendly_name: "LilyGo T5 4.7 E-Paper Dashboard"
+  firmware_version: "2.4.0"
   # Static IP (override per device, e.g. !secret bedroom_static_ip)
   static_ip: !secret static_ip
 
@@ -144,6 +145,9 @@ esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
   comment: "LilyGo T5 4.7 E-Paper [H716] Touch & LiPo Dashboard for Home Assistant"
+  project:
+    name: "kessellrun.lilygo-t5-dashboard"
+    version: "${firmware_version}"
   includes:
     - include/epd_dashboard_ui.h
   on_boot:
@@ -190,6 +194,7 @@ esphome:
             }
             // Critical Battery lock screen is only shown once re-confirmed this session
             id(critical_hibernate_latched) = false;
+            id(firmware_version_text).publish_state("v${firmware_version}");
             id(lipo_voltage).update();
         - delay: 2s
         - if:

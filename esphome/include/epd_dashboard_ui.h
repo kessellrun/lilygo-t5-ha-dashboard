@@ -774,7 +774,7 @@ inline void render_tab_power(esphome::display::Display &it) {
   it.printf(668, 322, &id(font_regular_14), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_LEFT,
             "Quiet Hours: %02d:00 - %02d:00", q_start, q_end);
   it.printf(668, 346, &id(font_regular_14), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_LEFT,
-            "EPD Refreshes: %d cycles", id(refresh_counter));
+            "FW: v2.4.0  •  Refreshes: %d", id(refresh_counter));
 
   // 4. Bottom-Right Compact Action Buttons (y: 402..464, h: 62)
   draw_card(it, 650, 402, 138, 62, false, 2);
