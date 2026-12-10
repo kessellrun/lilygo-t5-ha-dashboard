@@ -208,6 +208,22 @@ xychart-beta
 * **`Phase 2 ec3f769`** (middle curve): Living Room Window 5 (`< 1 mA` sleep + `123 s` wake anomaly).
 * **`Phase 3/4 v2.4.0`** (flattest tail): Bedroom Test 4 (`< 1 mA` sleep + `8 s` wakes; includes wireless OTA at `14 h`).
 
+#### Settled Battery Percentage (`%`) Over `36 h` (`2,600 mAh` `18650` Cell)
+
+```mermaid
+xychart-beta
+    title "Settled 18650 Battery Percentage Over 36 Hours (Before vs. After)"
+    x-axis ["0h", "6h", "12h", "18h", "24h", "30h", "36h"]
+    y-axis "Battery Charge (%)" 0 --> 100
+    line [95, 89, 83, 68, 52, 28, 14]
+    line [96, 93, 91, 90, 90, 89, 88]
+    line [93, 91, 90, 89, 86, 85, 85]
+```
+
+* **`Baseline 503a09a`** (steepest drop): `95%` → `14%` over `36 h` (`-81%`, Living Room Window 3).
+* **`Phase 2 ec3f769`** (top curve): `96%` → `88%` over `36 h` (`-8%`, Living Room Window 5; dropped to `67%` by `70 h` due to `123 s` wakes).
+* **`Phase 3/4 v2.4.0`** (flattest tail): `93%` → `85%` over `36 h` (`-8%` including wireless OTA at `14 h`; only `-1%` over the final `12 h`).
+
 #### Steady-State Voltage Drop Rate by Firmware Stage (`mV/h`, Lower Is Better)
 
 ```mermaid
