@@ -236,41 +236,39 @@ xychart-beta
 
 * **Total Reduction:** Steady-state voltage drop decreased from **`13.9 mV/h`** (Baseline `503a09a`) to **`1.4 mV/h`** (`v2.4.0` post-OTA steady state) — a **`~10x`** reduction in battery drain.
 
-### 4.7 Empirical `18650` State-of-Charge (SoC) Curve (Living Calibration)
+### 4.7 Unified `18650` State-of-Charge (SoC) Curve (Living Calibration)
 
-This section tracks the measured voltage-to-percentage curve for the `2,600 mAh` `18650` cell and compares it with the generic `1S` LiPo lookup table (`kCurve`) currently in firmware `v2.4.0`. We update this curve with each new Home Assistant data dump until the active low-current discharge runs reach less than `10%`.
-
-* **Current Data Basis (Update 7):**
-  * **Full-Range Anchor (`10%–100%`):** Derived from Living Room Window 3 (`2026-11-30 19:30Z` to `2026-12-02 17:36Z`, `46.1 h` discharge from `4.13 V` down to `3.49 V` on `503a09a`, with `3.30 V` kept as the `0%` safety floor).
-  * **Low-Current Overlay (In Progress):** Living Room Window 5 (`ec3f769`, currently `4.15 V → 3.90 V` over `70 h`) and Bedroom Test 4 (`v2.4.0`, currently `4.12 V → 4.02 V` over `36 h`) confirm the upper plateau (`70%–100%`). Lower points (`10%–60%`) will be refined as those runs discharge further with lower internal-resistance sag.
+This section defines a single unified voltage-to-percentage curve for all LilyGo T5 dashboards powered by `2,600 mAh` `18650` cells. We calculate each `10%` point as the **arithmetic mean** of all discharge datasets that have completed through that SoC tier, with fixed safety endpoints at `4.20 V` (`100%`) and `3.30 V` (`0%`). We update this table and curve with each new Home Assistant data dump until Living Room Window 5 and Bedroom Test 4 reach less than `10%`.
 
 ```mermaid
 xychart-beta
-    title "18650 Empirical SoC Curve vs. Current Firmware 1S LiPo Curve"
+    title "Unified 18650 Battery SoC Curve (Arithmetic Mean of Measured Runs)"
     x-axis ["0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"]
     y-axis "Cell Voltage (V)" 3.30 --> 4.20
-    line [3.30, 3.61, 3.70, 3.75, 3.79, 3.82, 3.87, 3.92, 3.98, 4.06, 4.20]
-    line [3.30, 3.53, 3.61, 3.67, 3.75, 3.82, 3.89, 3.96, 4.02, 4.05, 4.20]
+    line [3.30, 3.53, 3.62, 3.70, 3.78, 3.84, 3.91, 3.98, 4.03, 4.06, 4.20]
 ```
 
-* **`Firmware kCurve (1S LiPo)`** (higher below `50%`): Current 11-point lookup table in `v2.4.0`.
-* **`Empirical 18650 (So Far)`** (lower below `50%`, steeper linear slope): Measured `2,600 mAh` `18650` data from Window 3 + active Window 5/Test 4 upper plateau.
+* **`Unified 18650 Curve (Mean)`:** Single best-estimate SoC lookup curve for all dashboard SoC plots (`4.20 V` down to `3.30 V`).
 
-| State of Charge | Firmware `kCurve` (`1S` LiPo) | Empirical `18650` (So Far) | Delta (`18650` − `kCurve`) | Calibration Status |
-| :---: | :---: | :---: | :---: | :--- |
-| **`100%`** | `4.20 V` | `4.20 V` | `0.00 V` | Fixed full-charge ceiling |
-| **`90%`** | `4.06 V` | `4.05 V` | `-0.01 V` | Confirmed by W3, W5, and Test 4 |
-| **`80%`** | `3.98 V` | `4.02 V` | `+0.04 V` | Confirmed by W3 and W5 |
-| **`70%`** | `3.92 V` | `3.96 V` | `+0.04 V` | Confirmed by W3 and W5 |
-| **`60%`** | `3.87 V` | `3.89 V` | `+0.02 V` | Window 3 (awaiting W5/Test 4) |
-| **`50%`** | `3.82 V` | `3.82 V` | `0.00 V` | Crossover point (Window 3) |
-| **`40%`** | `3.79 V` | `3.75 V` | `-0.04 V` | Window 3 (awaiting W5/Test 4) |
-| **`30%`** | `3.75 V` | `3.67 V` | `-0.08 V` | Window 3 (awaiting W5/Test 4) |
-| **`20%`** | `3.70 V` | `3.61 V` | `-0.09 V` | Window 3 (awaiting W5/Test 4) |
-| **`10%`** | `3.61 V` | `3.53 V` | `-0.08 V` | Window 3 (awaiting W5/Test 4) |
-| **`0%`** | `3.30 V` | `3.30 V` | `0.00 V` | Fixed cell-protection floor |
+| State of Charge | Living Room `W2` (`38.9 h`) | Living Room `W3` (`46.1 h`) | Living Room `W5` (`70 h`, Active) | Bedroom `Test 4` (`36 h`, Active) | **Unified `18650` Curve (Mean)** | Current `v2.4.0` `kCurve` |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`100%`** | `4.20 V` | `4.20 V` | `4.20 V` | `4.20 V` | **`4.20 V`** | `4.20 V` |
+| **`90%`** | `4.06 V` | `4.05 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`4.06 V`** | `4.06 V` |
+| **`80%`** | `4.05 V` | `4.02 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`4.03 V`** | `3.98 V` |
+| **`70%`** | `4.01 V` | `3.96 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`3.98 V`** | `3.92 V` |
+| **`60%`** | `3.93 V` | `3.89 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`3.91 V`** | `3.87 V` |
+| **`50%`** | `3.86 V` | `3.82 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`3.84 V`** | `3.82 V` |
+| **`40%`** | `3.80 V` | `3.75 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`3.78 V`** | `3.79 V` |
+| **`30%`** | `3.72 V` | `3.67 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`3.70 V`** | `3.75 V` |
+| **`20%`** | `3.64 V` | `3.61 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`3.62 V`** | `3.70 V` |
+| **`10%`** | — | `3.53 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`3.53 V`** | `3.61 V` |
+| **`0%`** | `3.30 V` | `3.30 V` | `3.30 V` | `3.30 V` | **`3.30 V`** | `3.30 V` |
 
-* **Key Observation:** Below `50%` (`3.82 V`), the `18650` cell runs `0.04 V` to `0.09 V` lower than the generic LiPo pouch curve. When the current firmware reports `10%` (`3.61 V`), the `18650` cell still has approximately `20%` usable capacity above the `3.30 V` floor.
+* **Calculation Method:**
+  * For `20%` through `90%`, the Unified `18650` value is the arithmetic mean of Living Room `W2` and Living Room `W3` (for example, `70% = (4.005 + 3.958) / 2 = 3.98 V`).
+  * For `10%`, only `W3` discharged below `3.64 V`, so `W3` (`3.53 V`) sets the current estimate.
+  * For `100%` (`4.20 V`) and `0%` (`3.30 V`), endpoints are fixed for full-charge ceiling and cell safety.
+  * When Living Room `W5` (currently `3.904 V`) and Bedroom `Test 4` (currently `4.023 V`) complete their discharge runs to less than `10%`, their full-run deciles will be added to the table and averaged into the Unified `18650` Curve for firmware `v2.5.0`.
 
 ---
 
