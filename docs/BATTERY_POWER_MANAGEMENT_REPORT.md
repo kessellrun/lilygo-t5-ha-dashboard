@@ -123,35 +123,33 @@ We made these display changes in commit `334b08f` to prevent E-Paper ghosting du
 
 ### 4.3 Test 3 — Living Room Device Battery Test (`ec3f769`, Active)
 
-* **Device:** `lilygo-t5-h716-dashboard` (`192.168.1.61`), `2,600 mAh` `18650` battery, Max Battery profile (`30 min` wakes).
+* **Device:** `lilygo-t5-h716-dashboard` (`192.168.1.61`), `2,600 mAh` `18650` battery, Max Battery profile (`30 min` Home / `6 h` Away).
 * **Firmware Build:** `2026-12-07 08:19:42 -0800` (commit `ec3f769`).
-* **Log Window (Parts 1, 2, and 3):** `2026-12-07 10:58` to `2026-12-08 06:34` (`19.6 h` total; `19.1 h` settled).
+* **Test Window:** `2026-12-07 10:59 PST` to `2026-12-11 07:46 PST` (`92.8 h` total; `92.3 h` settled). Parts 1–3 (`Dec 7 10:59` to `Dec 8 06:34`) used ESPHome browser logs; subsequent data (`Dec 8` to `Dec 11`) uses Home Assistant CSV history exports (`history (1).csv` through `history (4).csv`).
 
-| Timestamp | Settled Time | Voltage (Settled Awake) | Battery % | Awake Duration | GT911 Sleep ACK |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `Dec 7 10:59` | — | `4.19 V` | `99%` | Manual switch to Max Battery | `0x5D=0` (OK) |
-| `Dec 7 11:29` | `0.0 h` | `4.14–4.15 V` | `96%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 7 14:08` | `2.6 h` | `4.12 V` | `94–95%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 7 16:46` | `5.3 h` | `4.10–4.11 V` | `93%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 7 19:57` | `8.5 h` | `4.09 V` | `92%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 7 21:32` | `10.1 h` | `4.09 V` | `92%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 7 23:40` | `12.2 h` | `4.09 V` | `92%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 8 00:11` | `12.7 h` | `4.09 V` | `92%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 8 01:15` | `13.8 h` | `4.07 V` | `91%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 8 02:51` | `15.4 h` | `4.07 V` | `91%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 8 04:26` | `17.0 h` | `4.07 V` | `90–91%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 8 06:01` | `18.5 h` | `4.06–4.07 V` | `90–91%` | `123 s` (anomaly) | `0x5D=0` (OK) |
-| `Dec 8 06:34` | `19.1 h` | `4.06–4.07 V` | `90–91%` | `123 s` (anomaly) | `0x5D=0` (OK) |
+| Timestamp (PST) | Elapsed (Settled) | Voltage (Median) | Battery % | Wake / Event Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| `Dec 7 10:59` | — | `4.19 V` | `99%` | Test start (full charge); switched to Max Battery (`GT911 0x5D=0`) |
+| `Dec 7 11:29` | `0.0 h` | `4.146 V` | `96%` | Post-charge surface voltage settled (`123 s` wake anomaly) |
+| `Dec 7 19:57` | `8.5 h` | `4.088 V` | `92%` | ESPHome log (`123 s` wakes, `GT911 0x5D=0`) |
+| `Dec 8 06:34` | `19.1 h` | `4.062 V` | `90%` | End of ESPHome browser log (`-6%` over `19.1 h`; `4x` better than Test 2) |
+| `Dec 8 15:00` | `27.5 h` | `4.060 V` | `90%` | Home Assistant CSV continuation (flat plateau) |
+| `Dec 8 19:00` | `31.5 h` | `4.050 V` | `89%` | Entered `5.93 h` Away Sleep (`19:15` → `Dec 9 01:11 PST`) |
+| `Dec 9 04:00` | `40.5 h` | `4.028 V` | `86%` | Post-Away-Sleep steady state |
+| `Dec 9 16:00` | `52.5 h` | `3.992 V` | `82%` | Passed Baseline Window 3's entire `46 h` lifespan still above `80%` |
+| `Dec 10 04:00` | `64.5 h` | `3.916 V` | `69%` | Overnight discharge (`123 s` wakes active) |
+| `Dec 10 12:00` | `72.5 h` | `3.896 V` | `65%` | `3` full days elapsed |
+| `Dec 10 19:00` | `79.5 h` | `3.840 V` | `54%` | Entered `11.91 h` overnight Away Sleep (`19:52` → `Dec 11 07:46 PST`) |
+| `Dec 11 07:46` | `92.3 h` | `3.818 V` | `49%` | Latest sample (`-47%` / `-0.328 V` over `92.3 h` settled) |
 
-* **Measured Drain Rate (`19.1 h` settled):** `-5%` to `-6%` (`-0.08 V`, from `4.14–4.15 V` to `4.06–4.07 V`), which equals `~6.5%` to `7.5%` per day (`~170 mAh` to `195 mAh` per day, or `~13` to `15` days per charge).
-* **Overnight `10.5 h` Window (`19:57` to `06:34`):** Voltage decreased by only `0.02 V` (`4.09 V` to `4.07 V`, `-1%` to `-2%`).
+* **Measured Drain Rate (`92.3 h` settled):** `-0.328 V` (`4.146 V` to `3.818 V`, **`3.57 mV/h`** overall; **`3.91 mV/h`** over the last `22 h`). Projected to reach less than `10%` in approximately `3` to `4` more days.
 * **Direct `19 h` Comparison (`5727f71` vs. `ec3f769`):**
   * **Test 2 (`5727f71`, `19.0 h`):** `-23%` (`-0.18 V`, `~29%` per day, `~3.4` days per charge).
-  * **Test 3 (`ec3f769`, `19.1 h`):** `-5%` to `-6%` (`-0.08 V`, `~6.5%` to `7.5%` per day, `~13` to `15` days per charge) — a **`4x` improvement**, even with the `123 s` awake anomaly active.
+  * **Test 3 (`ec3f769`, first `19.1 h`):** `-6%` (`-0.08 V`, `~7%` per day) — a **`4x` improvement**, even with the `123 s` awake anomaly active.
 
-### 4.4 14-Day Living Room Historical Comparison (`history (1).csv`, Nov 24 to Dec 8)
+### 4.4 17-Day Living Room Historical Comparison (`Nov 24` to `Dec 11`)
 
-Home Assistant recorded `7,031` voltage samples for `lilygo-t5-h716-dashboard` from `2026-11-24 14:00Z` to `2026-12-08 15:05Z`. The data contains `5` discharge windows on the same `2,600 mAh` `18650` battery:
+Home Assistant recorded voltage history for `lilygo-t5-h716-dashboard` from `2026-11-24 14:00Z` through `2026-12-11 15:46Z` (`history (1).csv` through `history (4).csv`). The data contains `5` discharge windows on the same `2,600 mAh` `18650` battery:
 
 | Window | Dates (UTC) | Firmware State | Settled Voltage Range | Duration | Drop Rate (`mV/h`) | Voltage After `20 h` |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -274,19 +272,19 @@ xychart-beta
 
 ---
 
-## 5. Findings From Test 3 (Parts 1, 2, and 3)
+## 5. Key Findings Across Tests 3 and 4
 
 ### 5.1 Confirmed Deep Sleep Breakthrough
 
 1. **GT911 Touch Sleep Confirmed:** Every sleep entry logged `GT911 sleep cmd sent (0x5D=0, 0x14=2)`. Code `0` confirms the GT911 controller at I2C address `0x5D` acknowledged the sleep command.
 2. **Deep Sleep Current Is Now Under `1 mA`:**
-   * Total daily battery use in Test 3 is `~170 mAh` to `195 mAh` per day (`~7 mA` to `8 mA` overall average).
+   * Total daily battery use in Test 3 (`ec3f769`) is `~170 mAh` to `195 mAh` per day (`~7 mA` to `8 mA` overall average).
    * The `123 s` wake anomaly (`48` wakes per day `× 123 s = 1.64 h` per day at `~100–120 mA`) accounts for `~164 mAh` to `197 mAh` per day — nearly **all** of the measured battery drain.
    * The remaining Deep Sleep current is now **under `~1 mA`** (down from `~30 mA` in Test 2).
-3. **Projected Runtime After Wake Fix:** When we restore `8 s` wakes (`~13 mAh` per day), total daily use drops to approximately `~20 mAh` to `35 mAh` per day (`~0.8%` to `1.4%` per day). That gives an estimated **`60` to `90+` days** per charge on a `2,600 mAh` `18650` battery.
-4. **Presence-Based `6 h` Away Deep Sleep Verified on Both Devices (`history (3).csv`):**
-   * **Living Room:** Slept from `2026-12-08 19:15 PST` to `2026-12-09 01:11 PST` (`5.93 h` / `356 min` — full `6 h` timer cycle).
-   * **Bedroom:** Entered `6 h` Away Sleep at `2026-12-08 19:00 PST` and woke immediately on manual `GPIO21` press at `21:44 PST` (`2.73 h`); completed a full `6 h` Away Sleep cycle from `2026-12-09 17:26 PST` to `2026-12-09 23:23 PST` (`5.96 h` / `358 min`).
+3. **Wake Fix Verified in Test 4 (`v2.4.0`):** Restoring `8 s` wakes via the RTC guard (`c05279d` / `v2.4.0`) cut Bedroom's steady-state drain to **`0.84 mV/h`** over `41 h` (`0.61 mV/h` over the last `22 h`) — **`5.4x`** lower than Living Room (`4.55 mV/h`) in parallel and **`~16.5x`** lower than Baseline (`13.9 mV/h`), projecting **`60` to `90+` days** per charge on a `2,600 mAh` `18650` battery.
+4. **Presence-Based `6 h` Away Deep Sleep Verified Across Multiple Cycles (`history (3).csv` & `history (4).csv`):**
+   * **Living Room:** Completed `5.93 h` Away Sleep (`Dec 8 19:15` to `Dec 9 01:11 PST`) and `11.91 h` back-to-back overnight Away Sleep (`Dec 10 19:52` to `Dec 11 07:46 PST`).
+   * **Bedroom:** Completed `5.96 h` Away Sleep (`Dec 9 17:26` to `23:23 PST`) and a second `5.96 h` Away Sleep (`Dec 10 20:03` to `Dec 11 02:00 PST`), plus immediate manual `GPIO21` wakeup (`Dec 8 21:44 PST`).
 
 ### 5.2 Confirmed Anomaly — `123 s` Awake Window on Every Wake (`ec3f769`)
 
