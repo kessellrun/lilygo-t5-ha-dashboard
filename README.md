@@ -16,7 +16,7 @@ Includes a **zero-dependency interactive HTML5 960×540 Hardware & Touch Simulat
    - **First-Time USB-C Flashing & Wireless OTA:** Putting the ESP32-S3 into Bootloader mode (`BOOT` + `RST`), flashing via Chrome/Edge (`web.esphome.io`), and pulling updates directly from GitHub via `esphome/remote_package.yaml`.
    - **Enabling Touch Control Permissions:** Checking *"Allow the device to perform Home Assistant actions"* in Home Assistant so tapping the screen toggles your lights, scenes, switches, and thermostat.
 2. **[Battery Power Management & Test Report (`docs/BATTERY_POWER_MANAGEMENT_REPORT.md`)](docs/BATTERY_POWER_MANAGEMENT_REPORT.md)** *(ASD-STE100 Simplified Technical English)*
-   - Full system power architecture, firmware optimization changelog (`503a09a` → `v2.4.0`), parallel Living Room & Bedroom `2,600 mAh` `18650` discharge test logs, and before/after Mermaid comparison charts showing a **`~10x` reduction in battery drain** (`13.9 mV/h` → `1.4 mV/h`).
+   - Full system power architecture, firmware optimization changelog (`503a09a` → `v2.4.0`), parallel Living Room & Bedroom `2,600 mAh` `18650` discharge test logs, and before/after Mermaid comparison charts showing a **`~16.5x` reduction in battery drain** (`13.9 mV/h` → `0.84 mV/h`).
 3. **[Hardware Pinout, 40-Pin Female Header & LiPo Battery Guide (`docs/LIPO_HARDWARE_GUIDE.md`)](docs/LIPO_HARDWARE_GUIDE.md)**
    - Complete internal ESP32-S3 GPIO map for the `[H716]` board, safe pins on the 40-pin non-soldered female socket, optional `BME280`/`SHT4x` wiring, and battery runtime math.
 4. **[Open-Source References & Architectural Lineage (`docs/OPEN_SOURCE_REFERENCES.md`)](docs/OPEN_SOURCE_REFERENCES.md)**
@@ -65,7 +65,7 @@ Explore the dashboard and test touch coordinates without hardware:
 
 ## Current Status & Upcoming (`v2.5.0` Roadmap)
 
-- **Active Parallel A/B Discharge Test:** Living Room (`ec3f769`, `71 h` elapsed, `67%`) and Bedroom (`v2.4.0`, `41 h` elapsed, `85%`, `1.42 mV/h` steady state) are currently discharging to `< 10%` on `2,600 mAh` `18650` cells (see [`docs/BATTERY_POWER_MANAGEMENT_REPORT.md`](docs/BATTERY_POWER_MANAGEMENT_REPORT.md)).
+- **Active Parallel A/B Discharge Test:** Living Room (`ec3f769`, `92 h` elapsed, `49%`) and Bedroom (`v2.4.0`, `63.5 h` elapsed, `84%`, `0.84 mV/h` steady state) are currently discharging to `< 10%` on `2,600 mAh` `18650` cells (see [`docs/BATTERY_POWER_MANAGEMENT_REPORT.md`](docs/BATTERY_POWER_MANAGEMENT_REPORT.md)).
 - **Planned `v2.5.0` Updates (after discharge curves complete):**
   1. **Empirical `18650` SoC Curve Calibration:** Replace the generic `1S` LiPo 11-point voltage table with the measured `2,600 mAh` `18650` discharge curve across firmware and simulator.
   2. **Indefinite Critical Battery Hibernate:** Remove the `15 min` periodic check wake in Critical Battery Hibernate so a depleted device stays in indefinite Deep Sleep (zero timer wakes) until the user connects USB-C power and presses the `GPIO21` top wake button, with updated on-screen instructions.
