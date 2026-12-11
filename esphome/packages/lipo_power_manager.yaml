@@ -130,6 +130,17 @@ globals:
     restore_value: true
     initial_value: 'false'
 
+  # Momentary scene feedback tracking (displayed in Tab 0 bottom status strip)
+  - id: last_scene_name
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+
+  - id: last_scene_time
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+
   # Previous filtered ADC sample voltage (kept for diagnostics / compatibility)
   - id: prev_lipo_voltage
     type: float
@@ -486,6 +497,24 @@ script:
           id(session_refreshed) = true;
       - component.update: epaper_display
 
+  # Momentary Scene Confirmation: reverts scene cards from dark "ACTIVATED" back
+  # to white "TAP TO RUN" after 3s so scenes never behave like latched toggles.
+  - id: clear_scene_flash
+    mode: restart
+    then:
+      - delay: 3s
+      - lambda: |-
+          bool cleared = false;
+          if (std::string("${type_ctrl_1}") == "scene" && id(ctrl_1_state)) { id(ctrl_1_state) = false; cleared = true; }
+          if (std::string("${type_ctrl_2}") == "scene" && id(ctrl_2_state)) { id(ctrl_2_state) = false; cleared = true; }
+          if (std::string("${type_ctrl_3}") == "scene" && id(ctrl_3_state)) { id(ctrl_3_state) = false; cleared = true; }
+          if (std::string("${type_ctrl_4}") == "scene" && id(ctrl_4_state)) { id(ctrl_4_state) = false; cleared = true; }
+          if (std::string("${type_ctrl_5}") == "scene" && id(ctrl_5_state)) { id(ctrl_5_state) = false; cleared = true; }
+          if (std::string("${type_ctrl_6}") == "scene" && id(ctrl_6_state)) { id(ctrl_6_state) = false; cleared = true; }
+          if (cleared && !id(is_going_to_sleep)) {
+            id(request_screen_refresh).execute();
+          }
+
   - id: trigger_full_clean_refresh
     mode: single
     then:
@@ -567,6 +596,13 @@ script:
                 id(is_going_to_sleep) = true;
                 id(session_refreshed) = true;
                 id(entered_deep_sleep) = true;
+                // Ensure momentary scene cards never sleep in a dark "ACTIVATED" state
+                if (std::string("${type_ctrl_1}") == "scene") id(ctrl_1_state) = false;
+                if (std::string("${type_ctrl_2}") == "scene") id(ctrl_2_state) = false;
+                if (std::string("${type_ctrl_3}") == "scene") id(ctrl_3_state) = false;
+                if (std::string("${type_ctrl_4}") == "scene") id(ctrl_4_state) = false;
+                if (std::string("${type_ctrl_5}") == "scene") id(ctrl_5_state) = false;
+                if (std::string("${type_ctrl_6}") == "scene") id(ctrl_6_state) = false;
                 // Remember pre-sleep voltage for next-wake discharge comparison
                 float v = id(lipo_voltage).state;
                 if (!isnan(v) && v >= 2.80f) id(prev_wake_vbat) = v;

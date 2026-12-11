@@ -9,7 +9,7 @@
 substitutions:
   device_name: "lilygo-t5-h716-dashboard"
   friendly_name: "LilyGo T5 4.7 E-Paper Dashboard"
-  firmware_version: "2.4.0"
+  firmware_version: "2.4.1"
   static_ip: !secret static_ip
   use_imperial: "true"
   temp_unit: "°F"
@@ -146,6 +146,13 @@ esphome:
               id(is_cold_boot) = true;
               id(last_touch_ms) = millis();
             }
+            // Clear any RTC-restored momentary scene card flags on boot
+            if (std::string("${type_ctrl_1}") == "scene") id(ctrl_1_state) = false;
+            if (std::string("${type_ctrl_2}") == "scene") id(ctrl_2_state) = false;
+            if (std::string("${type_ctrl_3}") == "scene") id(ctrl_3_state) = false;
+            if (std::string("${type_ctrl_4}") == "scene") id(ctrl_4_state) = false;
+            if (std::string("${type_ctrl_5}") == "scene") id(ctrl_5_state) = false;
+            if (std::string("${type_ctrl_6}") == "scene") id(ctrl_6_state) = false;
             // Critical Battery lock screen is only shown once re-confirmed this session
             id(critical_hibernate_latched) = false;
             id(firmware_version_text).publish_state("v${firmware_version}");
@@ -470,25 +477,25 @@ display:
           bool state;
           const char *state_on_label; const char *state_off_label;
         };
-        // Per-card scene/toggle type (type_ctrl_1..6) drives ACTIVE / TAP TO RUN vs ON / OFF
+        // Per-card scene/toggle type (type_ctrl_1..6) drives momentary ACTIVATED / TAP TO RUN vs ON / OFF
         const bool is_scene[6] = {
           strcmp("${type_ctrl_1}", "scene") == 0, strcmp("${type_ctrl_2}", "scene") == 0,
           strcmp("${type_ctrl_3}", "scene") == 0, strcmp("${type_ctrl_4}", "scene") == 0,
           strcmp("${type_ctrl_5}", "scene") == 0, strcmp("${type_ctrl_6}", "scene") == 0
         };
         ControlCard cards[6] = {
-          { 20,  75, "${label_ctrl_1}", "${subtitle_ctrl_1}", "\U000F07D0", "\U000F07D0", id(ctrl_1_state), is_scene[0] ? "ACTIVE" : "ON", is_scene[0] ? "TAP TO RUN" : "OFF" },
-          {335,  75, "${label_ctrl_2}", "${subtitle_ctrl_2}", "\U000F08DD", "\U000F0336", id(ctrl_2_state), is_scene[1] ? "ACTIVE" : "ON", is_scene[1] ? "TAP TO RUN" : "OFF" },
-          {650,  75, "${label_ctrl_3}", "${subtitle_ctrl_3}", "\U000F0335", "\U000F0336", id(ctrl_3_state), is_scene[2] ? "ACTIVE" : "ON", is_scene[2] ? "TAP TO RUN" : "OFF" },
-          { 20, 265, "${label_ctrl_4}", "${subtitle_ctrl_4}", "\U000F0335", "\U000F0336", id(ctrl_4_state), is_scene[3] ? "ACTIVE" : "ON", is_scene[3] ? "TAP TO RUN" : "OFF" },
-          {335, 265, "${label_ctrl_5}", "${subtitle_ctrl_5}", "\U000F0425", "\U000F0425", id(ctrl_5_state), is_scene[4] ? "ACTIVE" : "ON", is_scene[4] ? "TAP TO RUN" : "OFF" },
-          {650, 265, "${label_ctrl_6}", "${subtitle_ctrl_6}", "\U000F0594", "\U000F0594", id(ctrl_6_state), is_scene[5] ? "ACTIVE" : "ON", is_scene[5] ? "TAP TO RUN" : "OFF" }
+          { 20,  75, "${label_ctrl_1}", "${subtitle_ctrl_1}", "\U000F07D0", "\U000F07D0", id(ctrl_1_state), is_scene[0] ? "ACTIVATED" : "ON", is_scene[0] ? "TAP TO RUN" : "OFF" },
+          {335,  75, "${label_ctrl_2}", "${subtitle_ctrl_2}", "\U000F08DD", "\U000F0336", id(ctrl_2_state), is_scene[1] ? "ACTIVATED" : "ON", is_scene[1] ? "TAP TO RUN" : "OFF" },
+          {650,  75, "${label_ctrl_3}", "${subtitle_ctrl_3}", "\U000F0335", "\U000F0336", id(ctrl_3_state), is_scene[2] ? "ACTIVATED" : "ON", is_scene[2] ? "TAP TO RUN" : "OFF" },
+          { 20, 265, "${label_ctrl_4}", "${subtitle_ctrl_4}", "\U000F0335", "\U000F0336", id(ctrl_4_state), is_scene[3] ? "ACTIVATED" : "ON", is_scene[3] ? "TAP TO RUN" : "OFF" },
+          {335, 265, "${label_ctrl_5}", "${subtitle_ctrl_5}", "\U000F0425", "\U000F0425", id(ctrl_5_state), is_scene[4] ? "ACTIVATED" : "ON", is_scene[4] ? "TAP TO RUN" : "OFF" },
+          {650, 265, "${label_ctrl_6}", "${subtitle_ctrl_6}", "\U000F0594", "\U000F0594", id(ctrl_6_state), is_scene[5] ? "ACTIVATED" : "ON", is_scene[5] ? "TAP TO RUN" : "OFF" }
         };
         int active_count = 0;
         bool sleep_safe = id(is_going_to_sleep);
         for (int i = 0; i < 6; i++) {
           bool is_on = cards[i].state;
-          if (is_on) active_count++;
+          if (is_on && !is_scene[i]) active_count++;
           bool invert_card = is_on && !sleep_safe;
           draw_card(cards[i].x, cards[i].y, 290, 170, invert_card, (is_on && sleep_safe) ? 5 : 2);
           auto fg = invert_card ? COLOR_OFF : COLOR_ON;
@@ -499,13 +506,23 @@ display:
           it.print(cards[i].x + 22, cards[i].y + 92, id(font_bold_24), fg, TextAlign::TOP_LEFT, cards[i].title);
           it.print(cards[i].x + 22, cards[i].y + 128, id(font_regular_14), fg, TextAlign::TOP_LEFT, cards[i].subtitle);
         }
-        if (id(last_touch_x) >= 0 && id(last_touch_y) >= 0) {
+        if (!id(last_scene_name).empty()) {
+          if (!id(last_scene_time).empty()) {
+            it.printf(24, 448, id(font_regular_14), COLOR_ON, TextAlign::TOP_LEFT,
+                      "Last Scene: %s (%s)  •  %d Active  •  Tap any card to run or toggle",
+                      id(last_scene_name).c_str(), id(last_scene_time).c_str(), active_count);
+          } else {
+            it.printf(24, 448, id(font_regular_14), COLOR_ON, TextAlign::TOP_LEFT,
+                      "Last Scene: %s  •  %d Active  •  Tap any card to run or toggle",
+                      id(last_scene_name).c_str(), active_count);
+          }
+        } else if (id(last_touch_x) >= 0 && id(last_touch_y) >= 0) {
           it.printf(24, 448, id(font_regular_14), COLOR_ON, TextAlign::TOP_LEFT,
-                    "GT911 Touch Ready (Last Tap: X=%d, Y=%d)  •  %d of 6 Active  •  Tap any card to toggle",
+                    "GT911 Touch Ready (Last Tap: X=%d, Y=%d)  •  %d Active  •  Tap any card to run or toggle",
                     id(last_touch_x), id(last_touch_y), active_count);
         } else {
           it.printf(24, 448, id(font_regular_14), COLOR_ON, TextAlign::TOP_LEFT,
-                    "GT911 Capacitive Touch Ready  •  %d of 6 Entities Active  •  Tap any card to toggle",
+                    "GT911 Capacitive Touch Ready  •  %d Active  •  Tap any card to run or toggle",
                     active_count);
         }
       } else if (cur_tab == 1) {

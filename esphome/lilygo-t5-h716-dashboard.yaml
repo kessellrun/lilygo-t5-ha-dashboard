@@ -16,7 +16,7 @@ substitutions:
   # ----------------------------------------------------------------------------
   device_name: "lilygo-t5-h716-dashboard"
   friendly_name: "LilyGo T5 4.7 E-Paper Dashboard"
-  firmware_version: "2.4.0"
+  firmware_version: "2.4.1"
   # Static IP (override per device, e.g. !secret bedroom_static_ip)
   static_ip: !secret static_ip
 
@@ -192,6 +192,13 @@ esphome:
               id(is_cold_boot) = true;
               id(last_touch_ms) = millis();
             }
+            // Clear any RTC-restored momentary scene card flags on boot
+            if (std::string("${type_ctrl_1}") == "scene") id(ctrl_1_state) = false;
+            if (std::string("${type_ctrl_2}") == "scene") id(ctrl_2_state) = false;
+            if (std::string("${type_ctrl_3}") == "scene") id(ctrl_3_state) = false;
+            if (std::string("${type_ctrl_4}") == "scene") id(ctrl_4_state) = false;
+            if (std::string("${type_ctrl_5}") == "scene") id(ctrl_5_state) = false;
+            if (std::string("${type_ctrl_6}") == "scene") id(ctrl_6_state) = false;
             // Critical Battery lock screen is only shown once re-confirmed this session
             id(critical_hibernate_latched) = false;
             id(firmware_version_text).publish_state("v${firmware_version}");

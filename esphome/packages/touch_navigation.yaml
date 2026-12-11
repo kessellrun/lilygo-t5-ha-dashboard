@@ -151,7 +151,7 @@ binary_sensor:
               lambda: 'return id(active_tab) == 0;'
             then:
               # Slot 1: behaviour selected at compile time by ${type_ctrl_1}
-              # ("scene" = turn_on + exclusive ACTIVE state, otherwise toggle)
+              # ("scene" = momentary 3s dark flash + turn_on, otherwise toggle)
               - if:
                   condition:
                     lambda: 'return std::string("${type_ctrl_1}") == "scene";'
@@ -163,11 +163,22 @@ binary_sensor:
                         if (std::string("${type_ctrl_4}") == "scene") id(ctrl_4_state) = false;
                         if (std::string("${type_ctrl_5}") == "scene") id(ctrl_5_state) = false;
                         if (std::string("${type_ctrl_6}") == "scene") id(ctrl_6_state) = false;
+                        id(last_scene_name) = "${label_ctrl_1}";
+                        auto now = id(rtc_time).now();
+                        if (now.is_valid()) {
+                          int hr12 = now.hour % 12; if (hr12 == 0) hr12 = 12;
+                          char tb[16];
+                          snprintf(tb, sizeof(tb), "%d:%02d %s", hr12, now.minute, (now.hour >= 12) ? "PM" : "AM");
+                          id(last_scene_time) = tb;
+                        } else {
+                          id(last_scene_time) = "";
+                        }
                     - homeassistant.service:
                         service: homeassistant.turn_on
                         data:
                           entity_id: ${entity_ctrl_1}
                     - script.execute: request_screen_refresh
+                    - script.execute: clear_scene_flash
                   else:
                     - lambda: 'id(ctrl_1_state) = !id(ctrl_1_state);'
                     - homeassistant.service:
@@ -193,7 +204,7 @@ binary_sensor:
               lambda: 'return id(active_tab) == 0;'
             then:
               # Slot 2: behaviour selected at compile time by ${type_ctrl_2}
-              # ("scene" = turn_on + exclusive ACTIVE state, otherwise toggle)
+              # ("scene" = momentary 3s dark flash + turn_on, otherwise toggle)
               - if:
                   condition:
                     lambda: 'return std::string("${type_ctrl_2}") == "scene";'
@@ -205,11 +216,22 @@ binary_sensor:
                         if (std::string("${type_ctrl_4}") == "scene") id(ctrl_4_state) = false;
                         if (std::string("${type_ctrl_5}") == "scene") id(ctrl_5_state) = false;
                         if (std::string("${type_ctrl_6}") == "scene") id(ctrl_6_state) = false;
+                        id(last_scene_name) = "${label_ctrl_2}";
+                        auto now = id(rtc_time).now();
+                        if (now.is_valid()) {
+                          int hr12 = now.hour % 12; if (hr12 == 0) hr12 = 12;
+                          char tb[16];
+                          snprintf(tb, sizeof(tb), "%d:%02d %s", hr12, now.minute, (now.hour >= 12) ? "PM" : "AM");
+                          id(last_scene_time) = tb;
+                        } else {
+                          id(last_scene_time) = "";
+                        }
                     - homeassistant.service:
                         service: homeassistant.turn_on
                         data:
                           entity_id: ${entity_ctrl_2}
                     - script.execute: request_screen_refresh
+                    - script.execute: clear_scene_flash
                   else:
                     - lambda: 'id(ctrl_2_state) = !id(ctrl_2_state);'
                     - homeassistant.service:
@@ -235,7 +257,7 @@ binary_sensor:
               lambda: 'return id(active_tab) == 0;'
             then:
               # Slot 3: behaviour selected at compile time by ${type_ctrl_3}
-              # ("scene" = turn_on + exclusive ACTIVE state, otherwise toggle)
+              # ("scene" = momentary 3s dark flash + turn_on, otherwise toggle)
               - if:
                   condition:
                     lambda: 'return std::string("${type_ctrl_3}") == "scene";'
@@ -247,11 +269,22 @@ binary_sensor:
                         if (std::string("${type_ctrl_4}") == "scene") id(ctrl_4_state) = false;
                         if (std::string("${type_ctrl_5}") == "scene") id(ctrl_5_state) = false;
                         if (std::string("${type_ctrl_6}") == "scene") id(ctrl_6_state) = false;
+                        id(last_scene_name) = "${label_ctrl_3}";
+                        auto now = id(rtc_time).now();
+                        if (now.is_valid()) {
+                          int hr12 = now.hour % 12; if (hr12 == 0) hr12 = 12;
+                          char tb[16];
+                          snprintf(tb, sizeof(tb), "%d:%02d %s", hr12, now.minute, (now.hour >= 12) ? "PM" : "AM");
+                          id(last_scene_time) = tb;
+                        } else {
+                          id(last_scene_time) = "";
+                        }
                     - homeassistant.service:
                         service: homeassistant.turn_on
                         data:
                           entity_id: ${entity_ctrl_3}
                     - script.execute: request_screen_refresh
+                    - script.execute: clear_scene_flash
                   else:
                     - lambda: 'id(ctrl_3_state) = !id(ctrl_3_state);'
                     - homeassistant.service:
@@ -291,7 +324,7 @@ binary_sensor:
               lambda: 'return id(active_tab) == 0;'
             then:
               # Slot 4: behaviour selected at compile time by ${type_ctrl_4}
-              # ("scene" = turn_on + exclusive ACTIVE state, otherwise toggle)
+              # ("scene" = momentary 3s dark flash + turn_on, otherwise toggle)
               - if:
                   condition:
                     lambda: 'return std::string("${type_ctrl_4}") == "scene";'
@@ -303,11 +336,22 @@ binary_sensor:
                         if (std::string("${type_ctrl_3}") == "scene") id(ctrl_3_state) = false;
                         if (std::string("${type_ctrl_5}") == "scene") id(ctrl_5_state) = false;
                         if (std::string("${type_ctrl_6}") == "scene") id(ctrl_6_state) = false;
+                        id(last_scene_name) = "${label_ctrl_4}";
+                        auto now = id(rtc_time).now();
+                        if (now.is_valid()) {
+                          int hr12 = now.hour % 12; if (hr12 == 0) hr12 = 12;
+                          char tb[16];
+                          snprintf(tb, sizeof(tb), "%d:%02d %s", hr12, now.minute, (now.hour >= 12) ? "PM" : "AM");
+                          id(last_scene_time) = tb;
+                        } else {
+                          id(last_scene_time) = "";
+                        }
                     - homeassistant.service:
                         service: homeassistant.turn_on
                         data:
                           entity_id: ${entity_ctrl_4}
                     - script.execute: request_screen_refresh
+                    - script.execute: clear_scene_flash
                   else:
                     - lambda: 'id(ctrl_4_state) = !id(ctrl_4_state);'
                     - homeassistant.service:
@@ -333,7 +377,7 @@ binary_sensor:
               lambda: 'return id(active_tab) == 0;'
             then:
               # Slot 5: behaviour selected at compile time by ${type_ctrl_5}
-              # ("scene" = turn_on + exclusive ACTIVE state, otherwise toggle)
+              # ("scene" = momentary 3s dark flash + turn_on, otherwise toggle)
               - if:
                   condition:
                     lambda: 'return std::string("${type_ctrl_5}") == "scene";'
@@ -345,11 +389,22 @@ binary_sensor:
                         if (std::string("${type_ctrl_3}") == "scene") id(ctrl_3_state) = false;
                         if (std::string("${type_ctrl_4}") == "scene") id(ctrl_4_state) = false;
                         if (std::string("${type_ctrl_6}") == "scene") id(ctrl_6_state) = false;
+                        id(last_scene_name) = "${label_ctrl_5}";
+                        auto now = id(rtc_time).now();
+                        if (now.is_valid()) {
+                          int hr12 = now.hour % 12; if (hr12 == 0) hr12 = 12;
+                          char tb[16];
+                          snprintf(tb, sizeof(tb), "%d:%02d %s", hr12, now.minute, (now.hour >= 12) ? "PM" : "AM");
+                          id(last_scene_time) = tb;
+                        } else {
+                          id(last_scene_time) = "";
+                        }
                     - homeassistant.service:
                         service: homeassistant.turn_on
                         data:
                           entity_id: ${entity_ctrl_5}
                     - script.execute: request_screen_refresh
+                    - script.execute: clear_scene_flash
                   else:
                     - lambda: 'id(ctrl_5_state) = !id(ctrl_5_state);'
                     - homeassistant.service:
@@ -375,7 +430,7 @@ binary_sensor:
               lambda: 'return id(active_tab) == 0;'
             then:
               # Slot 6: behaviour selected at compile time by ${type_ctrl_6}
-              # ("scene" = turn_on + exclusive ACTIVE state, otherwise toggle)
+              # ("scene" = momentary 3s dark flash + turn_on, otherwise toggle)
               - if:
                   condition:
                     lambda: 'return std::string("${type_ctrl_6}") == "scene";'
@@ -387,11 +442,22 @@ binary_sensor:
                         if (std::string("${type_ctrl_3}") == "scene") id(ctrl_3_state) = false;
                         if (std::string("${type_ctrl_4}") == "scene") id(ctrl_4_state) = false;
                         if (std::string("${type_ctrl_5}") == "scene") id(ctrl_5_state) = false;
+                        id(last_scene_name) = "${label_ctrl_6}";
+                        auto now = id(rtc_time).now();
+                        if (now.is_valid()) {
+                          int hr12 = now.hour % 12; if (hr12 == 0) hr12 = 12;
+                          char tb[16];
+                          snprintf(tb, sizeof(tb), "%d:%02d %s", hr12, now.minute, (now.hour >= 12) ? "PM" : "AM");
+                          id(last_scene_time) = tb;
+                        } else {
+                          id(last_scene_time) = "";
+                        }
                     - homeassistant.service:
                         service: homeassistant.turn_on
                         data:
                           entity_id: ${entity_ctrl_6}
                     - script.execute: request_screen_refresh
+                    - script.execute: clear_scene_flash
                   else:
                     - lambda: 'id(ctrl_6_state) = !id(ctrl_6_state);'
                     - homeassistant.service:

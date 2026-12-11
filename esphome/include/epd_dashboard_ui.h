@@ -284,26 +284,26 @@ inline void render_tab_controls(esphome::display::Display &it, const DashboardLa
     const char *state_off_label;
   };
 
-  // Per-card scene/toggle type drives the ACTIVE / TAP TO RUN vs ON / OFF labels
+  // Per-card scene/toggle type drives momentary ACTIVATED / TAP TO RUN vs ON / OFF labels
   const bool is_scene[6] = {
     is_scene_type(labels.type_1), is_scene_type(labels.type_2), is_scene_type(labels.type_3),
     is_scene_type(labels.type_4), is_scene_type(labels.type_5), is_scene_type(labels.type_6)
   };
 
   ControlCard cards[6] = {
-    { 20,  75, labels.ctrl_1, labels.sub_1, "\U000F07D0", "\U000F07D0", id(ctrl_1_state), is_scene[0] ? "ACTIVE" : "ON", is_scene[0] ? "TAP TO RUN" : "OFF" },
-    {335,  75, labels.ctrl_2, labels.sub_2, "\U000F08DD", "\U000F0336", id(ctrl_2_state), is_scene[1] ? "ACTIVE" : "ON", is_scene[1] ? "TAP TO RUN" : "OFF" },
-    {650,  75, labels.ctrl_3, labels.sub_3, "\U000F0335", "\U000F0336", id(ctrl_3_state), is_scene[2] ? "ACTIVE" : "ON", is_scene[2] ? "TAP TO RUN" : "OFF" },
-    { 20, 265, labels.ctrl_4, labels.sub_4, "\U000F0335", "\U000F0336", id(ctrl_4_state), is_scene[3] ? "ACTIVE" : "ON", is_scene[3] ? "TAP TO RUN" : "OFF" },
-    {335, 265, labels.ctrl_5, labels.sub_5, "\U000F0425", "\U000F0425", id(ctrl_5_state), is_scene[4] ? "ACTIVE" : "ON", is_scene[4] ? "TAP TO RUN" : "OFF" },
-    {650, 265, labels.ctrl_6, labels.sub_6, "\U000F0594", "\U000F0594", id(ctrl_6_state), is_scene[5] ? "ACTIVE" : "ON", is_scene[5] ? "TAP TO RUN" : "OFF" }
+    { 20,  75, labels.ctrl_1, labels.sub_1, "\U000F07D0", "\U000F07D0", id(ctrl_1_state), is_scene[0] ? "ACTIVATED" : "ON", is_scene[0] ? "TAP TO RUN" : "OFF" },
+    {335,  75, labels.ctrl_2, labels.sub_2, "\U000F08DD", "\U000F0336", id(ctrl_2_state), is_scene[1] ? "ACTIVATED" : "ON", is_scene[1] ? "TAP TO RUN" : "OFF" },
+    {650,  75, labels.ctrl_3, labels.sub_3, "\U000F0335", "\U000F0336", id(ctrl_3_state), is_scene[2] ? "ACTIVATED" : "ON", is_scene[2] ? "TAP TO RUN" : "OFF" },
+    { 20, 265, labels.ctrl_4, labels.sub_4, "\U000F0335", "\U000F0336", id(ctrl_4_state), is_scene[3] ? "ACTIVATED" : "ON", is_scene[3] ? "TAP TO RUN" : "OFF" },
+    {335, 265, labels.ctrl_5, labels.sub_5, "\U000F0425", "\U000F0425", id(ctrl_5_state), is_scene[4] ? "ACTIVATED" : "ON", is_scene[4] ? "TAP TO RUN" : "OFF" },
+    {650, 265, labels.ctrl_6, labels.sub_6, "\U000F0594", "\U000F0594", id(ctrl_6_state), is_scene[5] ? "ACTIVATED" : "ON", is_scene[5] ? "TAP TO RUN" : "OFF" }
   };
 
   int active_count = 0;
   bool sleep_safe = id(is_going_to_sleep);
   for (int i = 0; i < 6; i++) {
     bool is_on = cards[i].state;
-    if (is_on) active_count++;
+    if (is_on && !is_scene[i]) active_count++;
     bool invert_card = is_on && !sleep_safe;
     draw_card(it, cards[i].x, cards[i].y, 290, 170, invert_card, (is_on && sleep_safe) ? 5 : 2);
 
@@ -319,13 +319,23 @@ inline void render_tab_controls(esphome::display::Display &it, const DashboardLa
   }
 
   // Bottom Status Strip (y: 444..470)
-  if (id(last_touch_x) >= 0 && id(last_touch_y) >= 0) {
+  if (!id(last_scene_name).empty()) {
+    if (!id(last_scene_time).empty()) {
+      it.printf(24, 448, &id(font_regular_14), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_LEFT,
+                "Last Scene: %s (%s)  •  %d Active  •  Tap any card to run or toggle",
+                id(last_scene_name).c_str(), id(last_scene_time).c_str(), active_count);
+    } else {
+      it.printf(24, 448, &id(font_regular_14), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_LEFT,
+                "Last Scene: %s  •  %d Active  •  Tap any card to run or toggle",
+                id(last_scene_name).c_str(), active_count);
+    }
+  } else if (id(last_touch_x) >= 0 && id(last_touch_y) >= 0) {
     it.printf(24, 448, &id(font_regular_14), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_LEFT,
-              "GT911 Touch Ready (Last Tap: X=%d, Y=%d)  •  %d of 6 Entities Active  •  Tap any card to toggle",
+              "GT911 Touch Ready (Last Tap: X=%d, Y=%d)  •  %d Active  •  Tap any card to run or toggle",
               id(last_touch_x), id(last_touch_y), active_count);
   } else {
     it.printf(24, 448, &id(font_regular_14), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_LEFT,
-              "GT911 Capacitive Touch Ready  •  %d of 6 Entities Active  •  Tap any card to toggle via Home Assistant API",
+              "GT911 Capacitive Touch Ready  •  %d Active  •  Tap any card to run or toggle via Home Assistant API",
               active_count);
   }
 }

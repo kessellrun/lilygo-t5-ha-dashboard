@@ -131,16 +131,19 @@
     lastTouch: null,
     hoveredHitbox: null,
     lastStatusMessage: "HA Connected • All entities synced",
+    lastSceneName: "",
+    lastSceneTime: "",
+    sceneFlashTimer: null,
     sceneFlashUntil: 0,
     flashOverlay: null, // { mode: 'full'|'partial', region, phase }
 
     controls: [
-      { id: "ctrl_1", name: "Living Room TV", entity: "scene.living_room_tv", subtitle: "Home Assistant Scene", kind: "tv", active: true, onLabel: "ACTIVE", offLabel: "TAP TO RUN" },
+      { id: "ctrl_1", name: "Living Room TV", entity: "scene.living_room_tv", subtitle: "Home Assistant Scene", kind: "tv", active: false, onLabel: "ACTIVATED", offLabel: "TAP TO RUN" },
       { id: "ctrl_2", name: "Kitchen Lights", entity: "light.kitchen_lights", subtitle: "Smart Light Group", kind: "light_group", active: false, onLabel: "ON", offLabel: "OFF" },
-      { id: "ctrl_3", name: "Evening Lights", entity: "scene.evening_lights", subtitle: "Home Assistant Scene", kind: "light", active: false, onLabel: "ACTIVE", offLabel: "TAP TO RUN" },
+      { id: "ctrl_3", name: "Evening Lights", entity: "scene.evening_lights", subtitle: "Home Assistant Scene", kind: "light", active: false, onLabel: "ACTIVATED", offLabel: "TAP TO RUN" },
       { id: "ctrl_4", name: "Bookshelf Lights", entity: "light.cync_indoor_light_strip_16ft_2", subtitle: "Indoor Light Strip", kind: "light", active: false, onLabel: "ON", offLabel: "OFF" },
       { id: "ctrl_5", name: "Wave Light", entity: "switch.living_room_light", subtitle: "Smart Switch Control", kind: "switch", active: true, onLabel: "ON", offLabel: "OFF" },
-      { id: "ctrl_6", name: "Goodnight", entity: "scene.bed_time", subtitle: "Whole-Home Scene", kind: "scene", active: false, onLabel: "ACTIVE", offLabel: "TAP TO RUN" }
+      { id: "ctrl_6", name: "Goodnight", entity: "scene.bed_time", subtitle: "Whole-Home Scene", kind: "scene", active: false, onLabel: "ACTIVATED", offLabel: "TAP TO RUN" }
     ],
 
     rooms: [
@@ -532,19 +535,38 @@
   function toggleControlCard(idx, x, y, w, h) {
     const ctrl = state.controls[idx];
     if (idx === 0 || idx === 2 || idx === 5) {
-      // Mutually exclusive scenes matching touch_navigation.yaml (ctrl_1, ctrl_3, ctrl_6)
-      state.controls[0].active = idx === 0;
-      state.controls[2].active = idx === 2;
-      state.controls[5].active = idx === 5;
+      // Momentary 3s dark flash matching touch_navigation.yaml + clear_scene_flash
+      state.controls.forEach((c, i) => {
+        if (c.entity.startsWith("scene.")) c.active = (i === idx);
+      });
       if (idx === 5) {
         state.controls[1].active = false;
         state.controls[3].active = false;
         state.controls[4].active = false;
       }
-      state.lastStatusMessage = `homeassistant.turn_on (${ctrl.entity}) -> ACTIVE`;
+      const now = new Date();
+      let hr12 = now.getHours() % 12;
+      if (hr12 === 0) hr12 = 12;
+      const mins = String(now.getMinutes()).padStart(2, "0");
+      const ampm = now.getHours() >= 12 ? "PM" : "AM";
+      state.lastSceneName = ctrl.name;
+      state.lastSceneTime = `${hr12}:${mins} ${ampm}`;
+      state.lastStatusMessage = `homeassistant.turn_on (${ctrl.entity}) -> ACTIVATED`;
       logEvent("ha", "ESPHOME -> HA", `homeassistant.service: homeassistant.turn_on { entity_id: "${ctrl.entity}" }`);
-      logEvent("ha", "HA -> ESPHOME", `state_changed: ${ctrl.entity} = ACTIVE`);
-      triggerPartialRefresh({ x: 20, y: 75, w: 920, h: 365 }, ctrl.entity);
+      logEvent("ha", "HA -> ESPHOME", `scene_triggered: ${ctrl.entity} = ACTIVATED (auto-reverts in 3s)`);
+      triggerPartialRefresh({ x: 20, y: 75, w: 920, h: 395 }, ctrl.entity);
+      if (state.sceneFlashTimer) clearTimeout(state.sceneFlashTimer);
+      state.sceneFlashTimer = setTimeout(() => {
+        state.controls.forEach((c) => {
+          if (c.entity.startsWith("scene.")) c.active = false;
+        });
+        state.sceneFlashTimer = null;
+        if (!state.isSleeping && state.activeTab === 0) {
+          triggerPartialRefresh({ x: 20, y: 75, w: 920, h: 365 }, "scene flash cleared");
+        } else {
+          render();
+        }
+      }, 3000);
       return;
     }
 
@@ -1123,7 +1145,7 @@
       const x = cols[idx % 3];
       const y = rows[Math.floor(idx / 3)];
       const isOn = ctrl.active;
-      if (isOn) activeCount++;
+      if (isOn && !ctrl.entity.startsWith("scene.")) activeCount++;
 
       drawCard(ctx, x, y, 290, 170, isOn, 2);
       const fg = isOn ? PALETTE.paper : PALETTE.ink;
@@ -1150,9 +1172,14 @@
     ctx.font = "400 14px 'Segoe UI', Roboto, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    const statusText = state.lastTouch
-      ? `GT911 Touch Ready (Last Tap: X=${state.lastTouch.x}, Y=${state.lastTouch.y})  •  ${activeCount} of 6 Entities Active  •  Tap any card to toggle`
-      : `GT911 Capacitive Touch Ready  •  ${activeCount} of 6 Entities Active  •  Tap any card to toggle via Home Assistant API`;
+    let statusText;
+    if (state.lastSceneName) {
+      statusText = `Last Scene: ${state.lastSceneName} (${state.lastSceneTime})  •  ${activeCount} Active  •  Tap any card to run or toggle`;
+    } else if (state.lastTouch) {
+      statusText = `GT911 Touch Ready (Last Tap: X=${state.lastTouch.x}, Y=${state.lastTouch.y})  •  ${activeCount} Active  •  Tap any card to run or toggle`;
+    } else {
+      statusText = `GT911 Capacitive Touch Ready  •  ${activeCount} Active  •  Tap any card to run or toggle via Home Assistant API`;
+    }
     ctx.fillText(statusText, 24, 448);
   }
 
