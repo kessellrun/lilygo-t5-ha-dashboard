@@ -4,7 +4,7 @@
 **System:** LilyGo T5 4.7-Inch E-Paper Touch Dashboard (`H716`, ESP32-S3)  
 **Test Devices:** Living Room (`lilygo-t5-h716-dashboard`, `192.168.1.61`) and Bedroom (`lilygo-t5-bedroom`, `192.168.1.25`)  
 **Battery Type:** Single-cell (`1S`) `18650` lithium-ion cell, `2,600 mAh` nominal capacity  
-**Report Status:** Active Parallel A/B Test Log (Update 9 — `2026-12-13 11:45`, Living Room `144 h` on `ec3f769` + Bedroom `115.6 h` on `v2.4.0`)
+**Report Status:** Active Parallel A/B Test Log (Update 10 — `2026-12-14 13:50`, Living Room `170.3 h` / `7.1` days on `ec3f769` + Bedroom `141.3 h` / `5.9` days on `v2.4.0`)
 
 ---
 
@@ -125,7 +125,7 @@ We made these display changes in commit `334b08f` to prevent E-Paper ghosting du
 
 * **Device:** `lilygo-t5-h716-dashboard` (`192.168.1.61`), `2,600 mAh` `18650` battery, Max Battery profile (`30 min` Home / `6 h` Away).
 * **Firmware Build:** `2026-12-07 08:19:42 -0800` (commit `ec3f769`).
-* **Test Window:** `2026-12-07 10:59 PST` to `2026-12-13 11:17 PST` (`144.3 h` total; `143.8 h` settled — **`6.0` full days**). Parts 1–3 (`Dec 7 10:59` to `Dec 8 06:34`) used ESPHome browser logs; subsequent data (`Dec 8` to `Dec 13`) uses Home Assistant CSV history exports (`history (1).csv` through `history (5).csv`).
+* **Test Window:** `2026-12-07 10:59 PST` to `2026-12-14 13:45 PST` (`170.8 h` total; `170.3 h` settled — **`7.1` full days**). Parts 1–3 (`Dec 7 10:59` to `Dec 8 06:34`) used ESPHome browser logs; subsequent data (`Dec 8` to `Dec 14`) uses Home Assistant CSV history exports (`history (1).csv` through `history (6).csv`).
 
 | Timestamp (PST) | Elapsed (Settled) | Voltage (Median) | Battery % | Wake / Event Notes |
 | :--- | :---: | :---: | :---: | :--- |
@@ -143,17 +143,18 @@ We made these display changes in commit `334b08f` to prevent E-Paper ghosting du
 | `Dec 11 07:46` | `92.3 h` | `3.818 V` | `49%` | Crossed `50%` mark |
 | `Dec 11 23:00` | `107.5 h` | `3.792 V` | `41%` | Slower drain while waking intermittently on native `PCF8563 / Timer` |
 | `Dec 12 12:00` | `120.5 h` | `3.753 V` | `31%` | `5` full days elapsed; entered `5.97 h` Away Sleep (`14:16` → `20:14 PST`) |
-| `Dec 13 04:00` | `136.5 h` | `3.726 V` | `25%` | Overnight steady state |
-| `Dec 13 11:17` | `143.8 h` | `3.716 V` | `23%` | Latest sample (`6.0` days elapsed; `-0.430 V` over `143.8 h` settled) |
+| `Dec 13 11:17` | `143.8 h` | `3.716 V` | `23%` | `6.0` full days elapsed |
+| `Dec 14 02:00` | `158.5 h` | `3.668 V` | `16%` | Overnight steady state (staying on `PCF8563 / Timer`) |
+| `Dec 14 13:45` | `170.3 h` | `3.635 V` | `13%` | Latest sample (`7.1` full days elapsed; `-0.511 V` over `170.3 h` settled) |
 
-* **Measured Drain Rate (`143.8 h` settled):** `-0.430 V` (`4.146 V` to `3.716 V`, **`2.99 mV/h`** overall; slowed to **`2.04 mV/h`** over the last `52 h` as `ec3f769` woke more often on native `PCF8563 / Timer` instead of `Cold Boot`). Projected to reach less than `10%` in approximately `2` more days.
+* **Measured Drain Rate (`170.3 h` settled):** `-0.511 V` (`4.146 V` to `3.635 V`, **`3.00 mV/h`** overall; **`2.60 mV/h`** over the last `26 h`). Projected to cross **`10%` (`3.61 V`)** within the next **`12` to `24` hours**.
 * **Direct `19 h` Comparison (`5727f71` vs. `ec3f769`):**
   * **Test 2 (`5727f71`, `19.0 h`):** `-23%` (`-0.18 V`, `~29%` per day, `~3.4` days per charge).
   * **Test 3 (`ec3f769`, first `19.1 h`):** `-6%` (`-0.08 V`, `~7%` per day) — a **`4x` improvement**, even with the `123 s` awake anomaly active.
 
-### 4.4 19-Day Living Room Historical Comparison (`Nov 24` to `Dec 13`)
+### 4.4 20-Day Living Room Historical Comparison (`Nov 24` to `Dec 14`)
 
-Home Assistant recorded voltage history for `lilygo-t5-h716-dashboard` from `2026-11-24 14:00Z` through `2026-12-13 19:17Z` (`history (1).csv` through `history (5).csv`). The data contains `5` discharge windows on the same `2,600 mAh` `18650` battery:
+Home Assistant recorded voltage history for `lilygo-t5-h716-dashboard` from `2026-11-24 14:00Z` through `2026-12-14 21:45Z` (`history (1).csv` through `history (6).csv`). The data contains `5` discharge windows on the same `2,600 mAh` `18650` battery:
 
 | Window | Dates (UTC) | Firmware State | Settled Voltage Range | Duration | Drop Rate (`mV/h`) | Voltage After `20 h` |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -161,9 +162,9 @@ Home Assistant recorded voltage history for `lilygo-t5-h716-dashboard` from `202
 | **Window 2** | `Nov 29 02:00Z` to `Nov 30 17:00Z` | Baseline (`503a09a`) | `4.125 V` → `3.642 V` | `39.0 h` | `12.38 mV/h` | `~3.92 V` |
 | **Window 3** | `Nov 30 19:00Z` to `Dec 02 17:00Z` | Baseline (`503a09a`) | `4.131 V` → `3.491 V` | `46.0 h` | `13.91 mV/h` | `~3.88 V` |
 | **Window 4** | `Dec 06 05:00Z` to `Dec 07 15:00Z` | Transition (`503a09a` / `5727f71`) | `4.146 V` → `3.776 V` | `34.0 h` | `10.88 mV/h` | `~3.93 V` |
-| **Window 5** | `Dec 07 19:00Z` to `Dec 13 19:17Z` | **Phase 2 (`ec3f769`)** | **`4.146 V` → `3.716 V`** | **`143.8 h`** | **`2.99 mV/h`** (`2.04 mV/h` last `52 h`) | **`4.066 V`** (`3.716 V` at `144 h`) |
+| **Window 5** | `Dec 07 19:00Z` to `Dec 14 21:45Z` | **Phase 2 (`ec3f769`)** | **`4.146 V` → `3.635 V`** | **`170.3 h`** | **`3.00 mV/h`** (`2.60 mV/h` last `26 h`) | **`4.066 V`** (`3.635 V` at `170 h`) |
 
-* **Key Before-vs-After Proof:** Before commit `ec3f769` (Window `3`), the Living Room device dropped `13.91 mV/h` and depleted to `3.491 V` in `46.0 h`. On commit `ec3f769` (Window `5`), the same device has run **`143.8 h` (`6.0` full days — over `3x` Baseline's total lifespan)** and still holds `3.716 V` (`23%`).
+* **Key Before-vs-After Proof:** Before commit `ec3f769` (Window `3`), the Living Room device dropped `13.91 mV/h` and depleted to `3.491 V` in `46.0 h`. On commit `ec3f769` (Window `5`), the same device has run **`170.3 h` (`7.1` full days — `3.7x` Baseline's total lifespan)** and still holds `3.635 V` (`13%`).
 * **Empirical `18650` Curve Insight (Window 3):** Window `3` captured a full `46 h` discharge from `4.131 V` to `3.491 V`. The `18650` cell follows an almost linear slope from `4.03 V` down to `3.50 V` (`3.74 V ≈ 35%`, `3.67 V ≈ 24%`, `3.58 V ≈ 13%`), which differs from the generic `1S` LiPo pouch curve currently in the firmware. Window `5` will confirm this curve at low current once it reaches `< 10%`.
 
 ### 4.5 Test 4 — Bedroom Device Parallel A/B Test (`c05279d` → `v2.4.0`, Active)
@@ -171,7 +172,7 @@ Home Assistant recorded voltage history for `lilygo-t5-h716-dashboard` from `202
 * **Device:** `lilygo-t5-bedroom` (`192.168.1.25`), `2,600 mAh` `18650` battery, Max Battery profile (`30 min` Home / `6 h` Away).
 * **Firmware Build:** Started on commit `c05279d` (`2026-12-08 13:30 PST`, `8 s` wake fix); updated wirelessly to **`v2.4.0`** (commit `0808e3a`, adding Screen-Safe Sleep Mode, 2-pass `[ CLEAN ]`, and version telemetry) on `2026-12-09 ~10:50 PST` without recharging.
 * **Test Start (Full Charge):** `2026-12-08 16:00 PST` (`4.181 V`).
-* **Settled Window:** `2026-12-08 21:00 PST` to `2026-12-13 11:35 PST` (`110.6 h` settled; `115.6 h` total — **`4.8` full days**).
+* **Settled Window:** `2026-12-08 21:00 PST` to `2026-12-14 13:19 PST` (`136.3 h` settled; `141.3 h` total — **`5.9` full days**).
 
 | Timestamp (PST) | Elapsed (Settled) | Hourly Median Voltage | Reported SoC | Wake / Event Notes |
 | :--- | :---: | :---: | :---: | :--- |
@@ -186,14 +187,15 @@ Home Assistant recorded voltage history for `lilygo-t5-h716-dashboard` from `202
 | `Dec 11 07:00` | `58.0 h` | `4.010 V` | `84%` | Post-`5.96 h` Away Sleep (`Dec 10 20:03` → `Dec 11 02:00 PST`) |
 | `Dec 11 22:00` | `73.0 h` | `3.980 V` | `80%` | `3` full days settled |
 | `Dec 12 14:00` | `89.0 h` | `3.958 V` | `76%` | Entered third `5.96 h` Away Sleep (`14:07` → `20:05 PST`) |
-| `Dec 13 04:00` | `103.0 h` | `3.944 V` | `74%` | Overnight steady state |
-| `Dec 13 11:00` | `110.0 h` | `3.926 V` | `71%` | Latest sample (`4.8` days total; still `71%` after wireless OTA) |
+| `Dec 13 11:00` | `110.0 h` | `3.926 V` | `71%` | `4.8` days total |
+| `Dec 13 22:00` | `121.0 h` | `3.887 V` | `63%` | `5.0` full days settled (`GPIO21` wake at `19:49`) |
+| `Dec 14 13:00` | `136.0 h` | `3.865 V` | `59%` | Latest sample (`5.9` days total; still `59%` after wireless OTA) |
 
-* **Wake Fix & Away Sleep Verification (`Last Wakeup Cause`):** Across `48` wake events since `Dec 11`, Bedroom recorded `23` `PCF8563 / Timer`, `23` `Timer (RTC Guard)`, `2` `GPIO21 Wake Button`, and **`0` cold-boot false triggers**. Both devices also completed a simultaneous `6 h` Away Sleep cycle on `Dec 12` (`14:07` to `20:05 PST`, `5.96 h`).
-* **Direct `93 h` Parallel A/B Comparison (`Dec 9 14:00` to `Dec 13 11:00`):**
-  * **Living Room (`ec3f769`):** `4.006 V` → `3.714 V` (`-0.292 V`, **`3.13 mV/h`**).
-  * **Bedroom (`v2.4.0`, `8 s` wakes):** `4.039 V` → `3.926 V` (`-0.113 V`, **`1.22 mV/h`**; **`1.61 mV/h`** over the last `52 h`).
-  * **A/B Result:** Across `93 h` (`~4` days) of parallel operation, Bedroom (`v2.4.0`) drained **`2.57x` slower** than Living Room (`ec3f769`) and **`11.4x` slower** than Baseline (`503a09a`).
+* **Wake Fix & Away Sleep Verification (`Last Wakeup Cause`):** Across `61` wake events since `Dec 11`, Bedroom recorded `29` `PCF8563 / Timer`, `29` `Timer (RTC Guard)`, `3` `GPIO21 Wake Button`, and **`0` cold-boot false triggers**.
+* **Direct `119 h` Parallel A/B Comparison (`Dec 9 14:00` to `Dec 14 13:00`):**
+  * **Living Room (`ec3f769`):** `4.006 V` → `3.644 V` (`-0.362 V`, **`3.04 mV/h`**).
+  * **Bedroom (`v2.4.0`, `8 s` wakes):** `4.039 V` → `3.865 V` (`-0.174 V`, **`1.46 mV/h`**; **`2.23 mV/h`** over the last `26 h` with zero Away Sleep).
+  * **A/B Result:** Across `119 h` (`~5` days) of parallel operation, Bedroom (`v2.4.0`) drained **`2.08x` slower** than Living Room (`ec3f769`) and **`9.5x` slower** than Baseline (`503a09a`).
 
 ### 4.6 Before-and-After Battery Drain Comparison Charts
 
@@ -210,8 +212,8 @@ xychart-beta
 ```
 
 * **`Baseline 503a09a`** (steepest drop): Living Room Window 3 (`13.9 mV/h`, depleted to `3.50 V` at `46 h`).
-* **`Phase 2 ec3f769`** (upper curve through `46 h`): Living Room Window 5 (`< 1 mA` sleep + intermittent `123 s` wake anomaly; reached `3.72 V` at `144 h` / `6.0` days).
-* **`Phase 3/4 v2.4.0`** (flattest plateau): Bedroom Test 4 (`< 1 mA` sleep + `8 s` wakes; includes wireless OTA at `14 h`; still `3.93 V` at `110.6 h` settled).
+* **`Phase 2 ec3f769`** (upper curve through `46 h`): Living Room Window 5 (`< 1 mA` sleep + intermittent `123 s` wake anomaly; reached `3.64 V` at `170.3 h` / `7.1` days).
+* **`Phase 3/4 v2.4.0`** (flattest plateau): Bedroom Test 4 (`< 1 mA` sleep + `8 s` wakes; includes wireless OTA at `14 h`; still `3.87 V` at `136.3 h` settled).
 
 #### Settled Battery Percentage (`%`) Over `46 h` (`2,600 mAh` `18650` Cell)
 
@@ -226,8 +228,8 @@ xychart-beta
 ```
 
 * **`Baseline 503a09a`** (steepest drop): `95%` → `6%` over `46 h` (`-89%`, Living Room Window 3).
-* **`Phase 2 ec3f769`** (upper curve through `46 h`): `95%` → `85%` over `46 h` (`-10%`; reached `23%` at `144 h` / `6.0` days).
-* **`Phase 3/4 v2.4.0`** (flattest plateau): `93%` → `85%` over `46 h` (`-8%` including wireless OTA at `14 h`; still `71%` at `110.6 h` settled / `4.8` days total).
+* **`Phase 2 ec3f769`** (upper curve through `46 h`): `95%` → `85%` over `46 h` (`-10%`; reached `13%` at `170.3 h` / `7.1` days).
+* **`Phase 3/4 v2.4.0`** (flattest plateau): `93%` → `85%` over `46 h` (`-8%` including wireless OTA at `14 h`; still `59%` at `136.3 h` settled / `5.9` days total).
 
 #### Steady-State Voltage Drop Rate by Firmware Stage (`mV/h`, Lower Is Better)
 
@@ -236,10 +238,10 @@ xychart-beta
     title "Measured Battery Drain Rate by Firmware Stage (mV/h)"
     x-axis ["Baseline 503a09a", "Phase 1 5727f71", "Phase 2 ec3f769", "Phase 3/4 v2.4.0"]
     y-axis "Drop Rate (mV/h)" 0 --> 15
-    bar [13.9, 9.5, 3.0, 1.22]
+    bar [13.9, 9.5, 3.0, 1.46]
 ```
 
-* **Total Reduction:** Steady-state voltage drop decreased from **`13.9 mV/h`** (Baseline `503a09a`) to **`1.22 mV/h`** (`v2.4.0` `93 h` post-OTA steady state) — a **`~11.4x`** reduction in battery drain.
+* **Total Reduction:** Steady-state voltage drop decreased from **`13.9 mV/h`** (Baseline `503a09a`) to **`1.46 mV/h`** (`v2.4.0` `119 h` post-OTA steady state) — a **`~9.5x`** reduction in battery drain.
 
 ### 4.7 Unified `18650` State-of-Charge (SoC) Curve (Living Calibration)
 
@@ -255,7 +257,7 @@ xychart-beta
 
 * **`Unified 18650 Curve (Mean)`:** Single best-estimate SoC lookup curve for all dashboard SoC plots (`4.20 V` down to `3.30 V`).
 
-| State of Charge | Living Room `W2` (`38.9 h`) | Living Room `W3` (`46.1 h`) | Living Room `W5` (`144 h`, Active) | Bedroom `Test 4` (`110.6 h`, Active) | **Unified `18650` Curve (Mean)** | Current `v2.4.0` `kCurve` |
+| State of Charge | Living Room `W2` (`38.9 h`) | Living Room `W3` (`46.1 h`) | Living Room `W5` (`170.3 h`, Active) | Bedroom `Test 4` (`136.3 h`, Active) | **Unified `18650` Curve (Mean)** | Current `v2.4.0` `kCurve` |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`100%`** | `4.20 V` | `4.20 V` | `4.20 V` | `4.20 V` | **`4.20 V`** | `4.20 V` |
 | **`90%`** | `4.06 V` | `4.05 V` | *Pending `< 10%`* | *Pending `< 10%`* | **`4.06 V`** | `4.06 V` |
@@ -273,7 +275,7 @@ xychart-beta
   * For `20%` through `90%`, the Unified `18650` value is the arithmetic mean of Living Room `W2` and Living Room `W3` (for example, `70% = (4.005 + 3.958) / 2 = 3.98 V`).
   * For `10%`, only `W3` discharged below `3.64 V`, so `W3` (`3.53 V`) sets the current estimate.
   * For `100%` (`4.20 V`) and `0%` (`3.30 V`), endpoints are fixed for full-charge ceiling and cell safety.
-  * When Living Room `W5` (currently `3.716 V`, `23%` — roughly `2` days from `< 10%`) and Bedroom `Test 4` (currently `3.926 V`, `71%`) complete their discharge runs to less than `10%`, their full-run deciles will be added to the table and averaged into the Unified `18650` Curve for firmware `v2.5.0`.
+  * When Living Room `W5` (currently `3.635 V`, `13%` — roughly `12` to `24` hours from `< 10%`) and Bedroom `Test 4` (currently `3.865 V`, `59%`) complete their discharge runs to less than `10%`, their full-run deciles will be added to the table and averaged into the Unified `18650` Curve for firmware `v2.5.0`.
 
 ---
 
@@ -286,7 +288,7 @@ xychart-beta
    * Total daily battery use in Test 3 (`ec3f769`) is `~170 mAh` to `195 mAh` per day (`~7 mA` to `8 mA` overall average).
    * The `123 s` wake anomaly (`48` wakes per day `× 123 s = 1.64 h` per day at `~100–120 mA`) accounts for `~164 mAh` to `197 mAh` per day — nearly **all** of the measured battery drain.
    * The remaining Deep Sleep current is now **under `~1 mA`** (down from `~30 mA` in Test 2).
-3. **Wake Fix Verified in Test 4 (`v2.4.0`):** Restoring `8 s` wakes via the RTC guard (`c05279d` / `v2.4.0`) cut Bedroom's steady-state drain to **`1.22 mV/h`** across `93 h` (`~4` days) post-OTA — **`2.57x`** lower than Living Room (`3.13 mV/h`) in parallel and **`~11.4x`** lower than Baseline (`13.9 mV/h`), projecting **`20+` days** per charge on a `2,600 mAh` `18650` cell under real mixed Home/Away usage.
+3. **Wake Fix Verified in Test 4 (`v2.4.0`):** Restoring `8 s` wakes via the RTC guard (`c05279d` / `v2.4.0`) cut Bedroom's steady-state drain to **`1.46 mV/h`** across `119 h` (`~5` days) post-OTA — **`2.08x`** lower than Living Room (`3.04 mV/h`) in parallel and **`~9.5x`** lower than Baseline (`13.9 mV/h`), projecting **`15` to `18+` days** per charge on a `2,600 mAh` `18650` cell under real mixed Home/Away usage.
 4. **Presence-Based `6 h` Away Deep Sleep Verified Across Multiple Cycles (`history (3).csv` through `history (5).csv`):**
    * **Living Room:** Completed `5.93 h` (`Dec 8–9`), `11.91 h` back-to-back overnight (`Dec 10–11`), and `5.97 h` (`Dec 12 14:16` to `20:14 PST`).
    * **Bedroom:** Completed three `5.96 h` Away Sleep cycles (`Dec 9 17:26`, `Dec 10 20:03`, and `Dec 12 14:07 PST`), plus immediate manual `GPIO21` wakeup.
