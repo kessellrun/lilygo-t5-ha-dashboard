@@ -16,7 +16,7 @@ substitutions:
   # ----------------------------------------------------------------------------
   device_name: "lilygo-t5-h716-dashboard"
   friendly_name: "LilyGo T5 4.7 E-Paper Dashboard"
-  firmware_version: "2.4.1"
+  firmware_version: "2.5.0"
   # Static IP (override per device, e.g. !secret bedroom_static_ip)
   static_ip: !secret static_ip
 

@@ -437,19 +437,19 @@ sensor:
       float v = id(lipo_voltage).state;
       if (isnan(v) || v <= 0.1f) return 0.0f;
 
-      // 11-Point Piecewise Linear 1S LiPo Discharge Curve (3.30V = 0% .. 4.20V = 100%)
+      // 11-Point Empirical 1S 18650 Discharge Curve (3-Run Mean: W2+W3+W5, 3.30V=0% .. 4.20V=100%)
       struct CurvePoint { float volt; float pct; };
       static const CurvePoint kCurve[11] = {
         {4.20f, 100.0f},
         {4.06f,  90.0f},
-        {3.98f,  80.0f},
-        {3.92f,  70.0f},
-        {3.87f,  60.0f},
+        {4.03f,  80.0f},
+        {3.96f,  70.0f},
+        {3.88f,  60.0f},
         {3.82f,  50.0f},
-        {3.79f,  40.0f},
-        {3.75f,  30.0f},
-        {3.70f,  20.0f},
-        {3.61f,  10.0f},
+        {3.76f,  40.0f},
+        {3.70f,  30.0f},
+        {3.62f,  20.0f},
+        {3.56f,  10.0f},
         {3.30f,   0.0f}
       };
 
@@ -639,9 +639,9 @@ script:
                       id: deep_sleep_ctrl
                       sleep_duration: ${max_battery_sleep_duration}
 
-  # Confirmed critical discharge: render lock screen, then 15-minute hibernate.
-  # Wakes on the 15m timer (or GPIO21 top button) and re-checks, so connecting
-  # USB-C power auto-recovers the panel without a physical reboot.
+  # Confirmed critical discharge: render lock screen, then enter indefinite Deep Sleep
+  # (zero timer wakes) to protect the cell if the user is away for an extended period.
+  # Connect USB-C power and press the GPIO21 top wake button to resume.
   - id: enter_critical_hibernate
     mode: single
     then:
@@ -653,12 +653,23 @@ script:
               return id(critical_hibernate_latched) && !id(ota_in_progress) &&
                      !id(ha_stay_awake_ota).state && id(power_mode_index) != 0;
           then:
-            - logger.log: "Entering 15-minute Critical Battery Hibernate (GPIO21 Wake + 15m USB-C Auto-Recovery Check)"
+            - logger.log: "Entering Indefinite Critical Battery Hibernate (Zero Timer Wakes — Connect USB-C & Press GPIO21)"
             - lambda: 'id(entered_deep_sleep) = true;'
             - script.execute: prepare_deep_sleep_peripherals
-            - deep_sleep.enter:
-                id: deep_sleep_ctrl
-                sleep_duration: 15min
+            - lambda: |-
+                // Disable all timer wakeups so the cell never wakes unattended while depleted.
+                // Arm only the physical GPIO21 top wake button (EXT0) and enter indefinite Deep Sleep.
+                esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+                gpio_set_direction(GPIO_NUM_21, GPIO_MODE_INPUT);
+                gpio_set_pull_mode(GPIO_NUM_21, GPIO_PULLUP_ONLY);
+                delay(5);
+                if (gpio_get_level(GPIO_NUM_21) == 0) {
+                  gpio_set_pull_mode(GPIO_NUM_21, GPIO_PULLDOWN_ONLY);
+                  esp_sleep_enable_ext0_wakeup(GPIO_NUM_21, 1);
+                } else {
+                  esp_sleep_enable_ext0_wakeup(GPIO_NUM_21, 0);
+                }
+                esp_deep_sleep_start();
           else:
             - logger.log: "Critical Battery Hibernate cancelled (OTA / Stay-Awake / Always Online / recovered)"
 

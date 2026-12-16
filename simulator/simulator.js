@@ -18,18 +18,18 @@
     ink: "#141412"        // Level 0 (deepest ink)
   };
 
-  // Exact 11-point piecewise linear 1S LiPo voltage -> SoC lookup matching firmware
+  // Exact 11-point empirical 1S 18650 voltage -> SoC lookup matching v2.5.0 firmware (3-Run Mean)
   const LIPO_CURVE = [
     [4.20, 100],
     [4.06, 90],
-    [3.98, 80],
-    [3.92, 70],
-    [3.87, 60],
+    [4.03, 80],
+    [3.96, 70],
+    [3.88, 60],
     [3.82, 50],
-    [3.79, 40],
-    [3.75, 30],
-    [3.70, 20],
-    [3.61, 10],
+    [3.76, 40],
+    [3.70, 30],
+    [3.62, 20],
+    [3.56, 10],
     [3.30, 0]
   ];
 
@@ -1677,13 +1677,13 @@
 
     ctx.fillStyle = PALETTE.g04;
     ctx.font = "600 17px 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText("ADC GPIO14 fell below 3.32V over-discharge threshold.", WIDTH / 2, 344);
-    ctx.fillText("Wi-Fi & GT911 scanning halted. ESP32-S3 entering Deep Sleep Hibernate.", WIDTH / 2, 374);
+    ctx.fillText("ADC GPIO14 fell below 3.32V over-discharge threshold (zero timer wakes).", WIDTH / 2, 344);
+    ctx.fillText("Plug in 5V USB-C power and press the top Wake button (GPIO21) to resume.", WIDTH / 2, 374);
 
-    fillRoundRect(ctx, 230, 410, 500, 44, 10, PALETTE.g14, PALETTE.ink, 2);
+    fillRoundRect(ctx, 210, 410, 540, 44, 10, PALETTE.g14, PALETTE.ink, 2);
     ctx.fillStyle = PALETTE.ink;
     ctx.font = "700 15px 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText("GPIO21 Top Button Wake  •  15m USB-C Auto-Recovery", WIDTH / 2, 432);
+    ctx.fillText("Indefinite Deep Sleep  •  Connect USB-C & Press GPIO21 to Wake", WIDTH / 2, 432);
     ctx.textAlign = "left";
   }
 

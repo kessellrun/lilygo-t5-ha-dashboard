@@ -557,13 +557,17 @@ class ProjectValidator:
                 "@firmware"
             )
 
-            # A7: 15-minute recovery sleep duration (no 24h lockout)
-            has_15m_deep_sleep = "sleep_duration: 15min" in lipo_txt and "enter_critical_hibernate" in lipo_txt
+            # A7: Indefinite Critical Battery Hibernate (zero timer wakes, GPIO21 wake only)
+            has_indef_hib = (
+                "enter_critical_hibernate" in lipo_txt and
+                "esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL)" in lipo_txt and
+                "esp_sleep_enable_ext0_wakeup(GPIO_NUM_21" in lipo_txt
+            )
             self.check(
-                has_15m_deep_sleep,
-                "Recovery Sleep Duration",
-                "Critical Hibernate uses 15-minute auto-recovery sleep (24h lockout eliminated)",
-                "15-minute sleep duration missing in lipo_power_manager.yaml",
+                has_indef_hib,
+                "Indefinite Critical Hibernate",
+                "Critical Hibernate enters indefinite Deep Sleep (zero timer wakes, GPIO21 EXT0 only)",
+                "Indefinite Critical Hibernate (zero timer wakes + GPIO21 EXT0) missing in lipo_power_manager.yaml",
                 "@firmware"
             )
 
@@ -594,12 +598,14 @@ class ProjectValidator:
 
             # B3: Critical screen recovery message
             has_screen_text = (
-                "15-minute hibernate" in epd_txt or "15m USB-C Auto-Recovery" in epd_txt
-            ) and "GPIO21" in epd_txt
+                "indefinite Deep Sleep" in epd_txt and
+                "USB-C" in epd_txt and
+                "GPIO21" in epd_txt
+            )
             self.check(
                 has_screen_text,
                 "UI Critical Screen Text",
-                "epd_dashboard_ui.h critical screen communicates 15m USB-C auto-recovery and GPIO21 wake",
+                "epd_dashboard_ui.h critical screen communicates indefinite Deep Sleep and USB-C + GPIO21 wake",
                 "epd_dashboard_ui.h critical screen text out of date",
                 "@firmware"
             )
@@ -652,17 +658,18 @@ class ProjectValidator:
         if ha_yaml.exists():
             ha_txt = ha_yaml.read_text(encoding="utf-8")
 
-            # D1: Living room low battery alert above: 2.79 and charging == 'off'
+            # D1: Living room low battery alert above: 2.79 and charging == 'off' + phone push
             has_lr_low_thresh = (
                 "above: 2.79" in ha_txt and
-                "below: 3.68" in ha_txt and
-                "sensor.lilygo_t5_h716_dashboard_lipo_battery_voltage" in ha_txt
+                "below: 3.60" in ha_txt and
+                "sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage" in ha_txt and
+                "action: notify.notify" in ha_txt
             )
             self.check(
                 has_lr_low_thresh,
                 "HA Living Room Low Battery Alert",
-                "HA Living Room low battery alert triggers on voltage above: 2.79 / below: 3.68",
-                "HA Living Room low battery alert missing above: 2.79 trigger floor",
+                "HA Living Room low battery alert triggers on 2.79V < V < 3.60V with mobile push notification",
+                "HA Living Room low battery alert missing trigger floor or notify.notify",
                 "@ha-and-docs"
             )
 
@@ -670,28 +677,29 @@ class ProjectValidator:
             has_lr_crit = (
                 "above: 2.79" in ha_txt and
                 "below: 3.32" in ha_txt and
-                "binary_sensor.lilygo_t5_h716_dashboard_lipo_battery_charging" in ha_txt and
-                "15-minute wake check" in ha_txt
+                "binary_sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_charging" in ha_txt and
+                "indefinite Deep Sleep" in ha_txt
             )
             self.check(
                 has_lr_crit,
                 "HA Living Room Critical Alert",
-                "HA Living Room critical alert gates on 2.79V < V < 3.32V and charging == 'off' with 15m recovery text",
-                "HA Living Room critical alert missing floor, charging condition, or 15m recovery text",
+                "HA Living Room critical alert gates on 2.79V < V < 3.32V and charging == 'off' with indefinite sleep text",
+                "HA Living Room critical alert missing floor, charging condition, or indefinite sleep text",
                 "@ha-and-docs"
             )
 
-            # D3: Bedroom low battery alert above: 2.79 and charging == 'off'
+            # D3: Bedroom low battery alert above: 2.79 and charging == 'off' + phone push
             has_br_low_thresh = (
                 "above: 2.79" in ha_txt and
-                "below: 3.68" in ha_txt and
-                "sensor.lilygo_t5_bedroom_lipo_battery_voltage" in ha_txt
+                "below: 3.60" in ha_txt and
+                "sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage" in ha_txt and
+                "lilygo_t5_bedroom_charge_complete_notification" in ha_txt
             )
             self.check(
                 has_br_low_thresh,
-                "HA Bedroom Low Battery Alert",
-                "HA Bedroom low battery alert triggers on voltage above: 2.79 / below: 3.68",
-                "HA Bedroom low battery alert missing above: 2.79 trigger floor",
+                "HA Bedroom Low Battery & Charge Complete Alerts",
+                "HA Bedroom low battery and charge-complete mobile push alerts configured",
+                "HA Bedroom low battery or charge-complete alert missing",
                 "@ha-and-docs"
             )
 
@@ -699,14 +707,14 @@ class ProjectValidator:
             has_br_crit = (
                 "above: 2.79" in ha_txt and
                 "below: 3.32" in ha_txt and
-                "binary_sensor.lilygo_t5_bedroom_lipo_battery_charging" in ha_txt and
-                "15-minute wake check" in ha_txt
+                "binary_sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_charging" in ha_txt and
+                "lilygo_t5_charge_complete_notification" in ha_txt
             )
             self.check(
                 has_br_crit,
-                "HA Bedroom Critical Alert",
-                "HA Bedroom critical alert gates on 2.79V < V < 3.32V and charging == 'off' with 15m recovery text",
-                "HA Bedroom critical alert missing floor, charging condition, or 15m recovery text",
+                "HA Bedroom Critical & Living Room Charge Complete Alerts",
+                "HA Bedroom critical alert and Living Room charge-complete mobile push alert configured",
+                "HA Bedroom critical alert or Living Room charge-complete alert missing",
                 "@ha-and-docs"
             )
 
@@ -764,11 +772,11 @@ class ProjectValidator:
             )
 
             # E5: Screen caption text
-            has_sim_caption = "GPIO21 Top Button Wake  •  15m USB-C Auto-Recovery" in js_txt or "15m USB-C Auto-Recovery" in js_txt
+            has_sim_caption = "Indefinite Deep Sleep  •  Connect USB-C & Press GPIO21 to Wake" in js_txt
             self.check(
                 has_sim_caption,
                 "Simulator Critical Caption",
-                "simulator.js critical screen caption matches firmware: '15m USB-C Auto-Recovery'",
+                "simulator.js critical screen caption matches firmware: indefinite Deep Sleep + USB-C & GPIO21 wake",
                 "simulator.js critical screen caption does not match firmware",
                 "@simulator"
             )

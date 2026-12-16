@@ -159,81 +159,143 @@ template:
           last_serialized: "{{ now().isoformat() }}"
 
 # ------------------------------------------------------------------------------
-# AUTOMATIONS: LIPO BATTERY PROTECTION & OTA STAY-AWAKE MANAGEMENT
+# AUTOMATIONS: 18650 / LIPO BATTERY PUSH NOTIFICATIONS & OTA STAY-AWAKE SAFETY
+# ------------------------------------------------------------------------------
+# Note: `notify.notify` sends push notifications to all registered Home Assistant
+# Companion App phones. To target a single phone only, replace `notify.notify`
+# with your specific service (e.g. `notify.mobile_app_iphone`).
 # ------------------------------------------------------------------------------
 automation:
+  # ----------------------------------------------------------------------------
+  # LIVING ROOM (lilygo-t5-h716-dashboard) BATTERY & CHARGE NOTIFICATIONS
+  # ----------------------------------------------------------------------------
   - id: lilygo_t5_low_battery_warning
-    alias: "LilyGo T5 [H716] - Low LiPo Battery Warning (< 20% or < 3.68V)"
-    description: "Notifies when the 1S LiPo battery drops below 20% SoC or 3.68V so you can plug in USB-C."
+    alias: "LilyGo T5 Living Room - Needs Charging (< 15% or < 3.60V)"
+    description: "Sends a Home Assistant mobile push notification when the Living Room 18650 battery needs charging."
     trigger:
       - platform: numeric_state
-        entity_id: sensor.lilygo_t5_h716_dashboard_lipo_battery_level
-        below: 20
+        entity_id: sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_level
+        below: 15
         for:
           minutes: 5
       - platform: numeric_state
-        entity_id: sensor.lilygo_t5_h716_dashboard_lipo_battery_voltage
-        above: 2.79   # 0.0V / < 2.80V = no LiPo connected (USB-C powered) -> no false alert
-        below: 3.68
+        entity_id: sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage
+        above: 2.79   # 0.0V / < 2.80V = no cell connected (USB-C powered) -> no false alert
+        below: 3.60
         for:
           minutes: 5
     condition:
       - condition: state
-        entity_id: binary_sensor.lilygo_t5_h716_dashboard_lipo_battery_charging
+        entity_id: binary_sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_charging
         state: "off"
-      # Battery-less USB-C operation reads ~0.0V: never warn about a missing cell.
       - condition: numeric_state
-        entity_id: sensor.lilygo_t5_h716_dashboard_lipo_battery_voltage
+        entity_id: sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage
         above: 2.79
     action:
+      - action: notify.notify
+        data:
+          title: "Living Room Dashboard Needs Charging"
+          message: >-
+            Living Room LilyGo T5 is at
+            {{ states('sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_level') }}%
+            ({{ states('sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage') }}V).
+            Plug in USB-C to recharge.
+          data:
+            tag: "lilygo_t5_living_room_battery"
+            group: "lilygo_t5_battery"
       - action: persistent_notification.create
         data:
           notification_id: "lilygo_t5_battery_warning"
-          title: "LilyGo T5 E-Paper: Low LiPo Battery"
+          title: "Living Room Dashboard: Needs Charging"
           message: >-
-            The LilyGo T5 4.7" E-Paper display battery is down to
-            {{ states('sensor.lilygo_t5_h716_dashboard_lipo_battery_level') }}%
-            ({{ states('sensor.lilygo_t5_h716_dashboard_lipo_battery_voltage') }}V).
-            Adaptive Hybrid mode has shifted the panel into Touch-Armed Deep Sleep
-            between 15-minute updates. Please recharge via USB-C soon.
+            The Living Room LilyGo T5 battery is down to
+            {{ states('sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_level') }}%
+            ({{ states('sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage') }}V).
+            Please recharge via USB-C soon.
     mode: single
 
   - id: lilygo_t5_critical_battery_hibernate_alert
-    alias: "LilyGo T5 [H716] - Critical LiPo Battery Hibernate Alert (< 5% or < 3.32V)"
-    description: "Urgent alert when the 1S LiPo cell hits the 3.32V cutoff and the ESP32-S3 locks into Hibernate."
+    alias: "LilyGo T5 Living Room - Critical Battery Indefinite Hibernate (< 3.32V)"
+    description: "Urgent phone alert when the Living Room cell hits 3.32V and enters indefinite Deep Sleep."
     trigger:
-      # Debounced 2 min; voltage window 2.79V < V < 3.32V so a 0.0V / unplugged
-      # battery on USB-C (no-LiPo operation) can never raise a false critical alert.
       - platform: numeric_state
-        entity_id: sensor.lilygo_t5_h716_dashboard_lipo_battery_voltage
+        entity_id: sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage
         above: 2.79
         below: 3.32
         for:
           minutes: 2
     condition:
       - condition: state
-        entity_id: binary_sensor.lilygo_t5_h716_dashboard_lipo_battery_charging
+        entity_id: binary_sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_charging
         state: "off"
       - condition: numeric_state
-        entity_id: sensor.lilygo_t5_h716_dashboard_lipo_battery_voltage
+        entity_id: sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage
         above: 2.79
         below: 3.32
     action:
+      - action: notify.notify
+        data:
+          title: "URGENT: Living Room Dashboard Hibernated"
+          message: >-
+            Living Room LilyGo T5 hit {{ states('sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage') }}V
+            and entered indefinite Deep Sleep (zero timer wakes) to protect the cell.
+            Plug in USB-C and press the top GPIO21 wake button to resume.
+          data:
+            tag: "lilygo_t5_living_room_battery"
+            group: "lilygo_t5_battery"
+            push:
+              interruption-level: time-sensitive
       - action: persistent_notification.create
         data:
           notification_id: "lilygo_t5_battery_critical"
-          title: "URGENT: LilyGo T5 Entered Critical Battery Hibernate"
+          title: "URGENT: Living Room Dashboard Entered Critical Hibernate"
           message: >-
-            The LilyGo T5 4.7" [H716] LiPo cell reached {{ states('sensor.lilygo_t5_h716_dashboard_lipo_battery_voltage') }}V
-            (below the 3.32V safety threshold) while NOT on USB-C power. To protect the 1S LiPo
-            pouch cell from over-discharge damage, the display has rendered its low-battery
-            lock screen and entered deep sleep. Plug in USB-C: it automatically recovers on its
-            next 15-minute wake check (no reboot needed), or press the GPIO21 top button to wake it immediately.
+            The Living Room LilyGo T5 battery reached {{ states('sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage') }}V
+            (below 3.32V) and entered indefinite Deep Sleep (zero timer wakes) to protect the cell.
+            Plug in USB-C power and press the top GPIO21 wake button to resume.
+    mode: single
+
+  - id: lilygo_t5_charge_complete_notification
+    alias: "LilyGo T5 Living Room - Done Charging (Ready to Unplug)"
+    description: "Sends a Home Assistant mobile push notification when the Living Room dashboard finishes charging."
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage
+        above: 4.17
+        for:
+          minutes: 10
+      - platform: numeric_state
+        entity_id: sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_level
+        above: 97
+        for:
+          minutes: 10
+    condition:
+      - condition: state
+        entity_id: binary_sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_charging
+        state: "on"
+    action:
+      - action: notify.notify
+        data:
+          title: "Living Room Dashboard Fully Charged"
+          message: >-
+            Living Room LilyGo T5 is at
+            {{ states('sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_level') }}%
+            ({{ states('sensor.living_room_lilygo_t5_4_7_e_paper_dashboard_lipo_battery_voltage') }}V)
+            and ready to unplug.
+          data:
+            tag: "lilygo_t5_living_room_battery"
+            group: "lilygo_t5_battery"
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: "lilygo_t5_battery_warning"
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: "lilygo_t5_battery_critical"
     mode: single
 
   - id: lilygo_t5_ota_stay_awake_safety_timeout
-    alias: "LilyGo T5 [H716] - Auto-Disable Stay Awake OTA After 2 Hours"
-    description: "Prevents accidental LiPo battery drain if Stay Awake for OTA is left enabled."
+    alias: "LilyGo T5 Living Room - Auto-Disable Stay Awake OTA After 2 Hours"
+    description: "Prevents accidental battery drain if Stay Awake for OTA is left enabled."
     trigger:
       - platform: state
         entity_id: input_boolean.lilygo_t5_stay_awake_ota
@@ -250,84 +312,139 @@ automation:
           title: "LilyGo T5: OTA Stay-Awake Auto-Disabled"
           message: >-
             `input_boolean.lilygo_t5_stay_awake_ota` was automatically turned off after
-            2 hours to preserve your 1S LiPo battery.
+            2 hours to preserve your battery.
     mode: single
 
   # ----------------------------------------------------------------------------
-  # BEDROOM (lilygo-t5-bedroom) BATTERY & OTA SAFETY AUTOMATIONS
+  # BEDROOM (lilygo-t5-bedroom) BATTERY & CHARGE NOTIFICATIONS
   # ----------------------------------------------------------------------------
   - id: lilygo_t5_bedroom_low_battery_warning
-    alias: "LilyGo T5 Bedroom - Low LiPo Battery Warning (< 20% or < 3.68V)"
-    description: "Notifies when the Bedroom 1S LiPo battery drops below 20% SoC or 3.68V so you can plug in USB-C."
+    alias: "LilyGo T5 Bedroom - Needs Charging (< 15% or < 3.60V)"
+    description: "Sends a Home Assistant mobile push notification when the Bedroom 18650 battery needs charging."
     trigger:
       - platform: numeric_state
-        entity_id: sensor.lilygo_t5_bedroom_lipo_battery_level
-        below: 20
+        entity_id: sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_level
+        below: 15
         for:
           minutes: 5
       - platform: numeric_state
-        entity_id: sensor.lilygo_t5_bedroom_lipo_battery_voltage
-        above: 2.79   # 0.0V / < 2.80V = no LiPo connected (USB-C powered) -> no false alert
-        below: 3.68
+        entity_id: sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage
+        above: 2.79   # 0.0V / < 2.80V = no cell connected (USB-C powered) -> no false alert
+        below: 3.60
         for:
           minutes: 5
     condition:
       - condition: state
-        entity_id: binary_sensor.lilygo_t5_bedroom_lipo_battery_charging
+        entity_id: binary_sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_charging
         state: "off"
-      # Battery-less USB-C operation reads ~0.0V: never warn about a missing cell.
       - condition: numeric_state
-        entity_id: sensor.lilygo_t5_bedroom_lipo_battery_voltage
+        entity_id: sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage
         above: 2.79
     action:
+      - action: notify.notify
+        data:
+          title: "Bedroom Dashboard Needs Charging"
+          message: >-
+            Bedroom LilyGo T5 is at
+            {{ states('sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_level') }}%
+            ({{ states('sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage') }}V).
+            Plug in USB-C to recharge.
+          data:
+            tag: "lilygo_t5_bedroom_battery"
+            group: "lilygo_t5_battery"
       - action: persistent_notification.create
         data:
           notification_id: "lilygo_t5_bedroom_battery_warning"
-          title: "LilyGo T5 Bedroom E-Paper: Low LiPo Battery"
+          title: "Bedroom Dashboard: Needs Charging"
           message: >-
-            The Bedroom LilyGo T5 4.7" E-Paper display battery is down to
-            {{ states('sensor.lilygo_t5_bedroom_lipo_battery_level') }}%
-            ({{ states('sensor.lilygo_t5_bedroom_lipo_battery_voltage') }}V).
-            Adaptive Hybrid mode has shifted the panel into Touch-Armed Deep Sleep
-            between 15-minute updates. Please recharge via USB-C soon.
+            The Bedroom LilyGo T5 battery is down to
+            {{ states('sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_level') }}%
+            ({{ states('sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage') }}V).
+            Please recharge via USB-C soon.
     mode: single
 
   - id: lilygo_t5_bedroom_critical_battery_hibernate_alert
-    alias: "LilyGo T5 Bedroom - Critical LiPo Battery Hibernate Alert (< 5% or < 3.32V)"
-    description: "Urgent alert when the Bedroom 1S LiPo cell hits the 3.32V cutoff and the ESP32-S3 locks into Hibernate."
+    alias: "LilyGo T5 Bedroom - Critical Battery Indefinite Hibernate (< 3.32V)"
+    description: "Urgent phone alert when the Bedroom cell hits 3.32V and enters indefinite Deep Sleep."
     trigger:
-      # Debounced 2 min; voltage window 2.79V < V < 3.32V so a 0.0V / unplugged
-      # battery on USB-C (no-LiPo operation) can never raise a false critical alert.
       - platform: numeric_state
-        entity_id: sensor.lilygo_t5_bedroom_lipo_battery_voltage
+        entity_id: sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage
         above: 2.79
         below: 3.32
         for:
           minutes: 2
     condition:
       - condition: state
-        entity_id: binary_sensor.lilygo_t5_bedroom_lipo_battery_charging
+        entity_id: binary_sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_charging
         state: "off"
       - condition: numeric_state
-        entity_id: sensor.lilygo_t5_bedroom_lipo_battery_voltage
+        entity_id: sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage
         above: 2.79
         below: 3.32
     action:
+      - action: notify.notify
+        data:
+          title: "URGENT: Bedroom Dashboard Hibernated"
+          message: >-
+            Bedroom LilyGo T5 hit {{ states('sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage') }}V
+            and entered indefinite Deep Sleep (zero timer wakes) to protect the cell.
+            Plug in USB-C and press the top GPIO21 wake button to resume.
+          data:
+            tag: "lilygo_t5_bedroom_battery"
+            group: "lilygo_t5_battery"
+            push:
+              interruption-level: time-sensitive
       - action: persistent_notification.create
         data:
           notification_id: "lilygo_t5_bedroom_battery_critical"
-          title: "URGENT: LilyGo T5 Bedroom Entered Critical Battery Hibernate"
+          title: "URGENT: Bedroom Dashboard Entered Critical Hibernate"
           message: >-
-            The Bedroom LilyGo T5 4.7" LiPo cell reached {{ states('sensor.lilygo_t5_bedroom_lipo_battery_voltage') }}V
-            (below the 3.32V safety threshold) while NOT on USB-C power. To protect the 1S LiPo
-            pouch cell from over-discharge damage, the display has rendered its low-battery
-            lock screen and entered deep sleep. Plug in USB-C: it automatically recovers on its
-            next 15-minute wake check (no reboot needed), or press the GPIO21 top button to wake it immediately.
+            The Bedroom LilyGo T5 battery reached {{ states('sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage') }}V
+            (below 3.32V) and entered indefinite Deep Sleep (zero timer wakes) to protect the cell.
+            Plug in USB-C power and press the top GPIO21 wake button to resume.
+    mode: single
+
+  - id: lilygo_t5_bedroom_charge_complete_notification
+    alias: "LilyGo T5 Bedroom - Done Charging (Ready to Unplug)"
+    description: "Sends a Home Assistant mobile push notification when the Bedroom dashboard finishes charging."
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage
+        above: 4.17
+        for:
+          minutes: 10
+      - platform: numeric_state
+        entity_id: sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_level
+        above: 97
+        for:
+          minutes: 10
+    condition:
+      - condition: state
+        entity_id: binary_sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_charging
+        state: "on"
+    action:
+      - action: notify.notify
+        data:
+          title: "Bedroom Dashboard Fully Charged"
+          message: >-
+            Bedroom LilyGo T5 is at
+            {{ states('sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_level') }}%
+            ({{ states('sensor.bedroom_lilygo_t5_bedroom_dashboard_lipo_battery_voltage') }}V)
+            and ready to unplug.
+          data:
+            tag: "lilygo_t5_bedroom_battery"
+            group: "lilygo_t5_battery"
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: "lilygo_t5_bedroom_battery_warning"
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: "lilygo_t5_bedroom_battery_critical"
     mode: single
 
   - id: lilygo_t5_bedroom_ota_stay_awake_safety_timeout
     alias: "LilyGo T5 Bedroom - Auto-Disable Stay Awake OTA After 2 Hours"
-    description: "Prevents accidental Bedroom LiPo battery drain if Stay Awake for OTA is left enabled."
+    description: "Prevents accidental Bedroom battery drain if Stay Awake for OTA is left enabled."
     trigger:
       - platform: state
         entity_id: input_boolean.lilygo_t5_bedroom_stay_awake_ota
@@ -344,5 +461,5 @@ automation:
           title: "LilyGo T5 Bedroom: OTA Stay-Awake Auto-Disabled"
           message: >-
             `input_boolean.lilygo_t5_bedroom_stay_awake_ota` was automatically turned off after
-            2 hours to preserve your 1S LiPo battery.
+            2 hours to preserve your battery.
     mode: single

@@ -129,11 +129,11 @@ inline void render_critical_battery_screen(esphome::display::Display &it, float 
   it.line(120, 300, 840, 300, esphome::display::COLOR_ON);
 
   it.print(480, 325, &id(font_regular_18), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_CENTER,
-           "Over-discharge protection: 15-minute hibernate (re-checks automatically).");
+           "Over-discharge protection: indefinite Deep Sleep (zero timer wakes).");
   it.print(480, 358, &id(font_bold_18), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_CENTER,
-           "Connect 5V USB-C power - the panel resumes on its next 15m check.");
+           "Plug in 5V USB-C power and press the top Wake button (GPIO21) to resume.");
   it.print(480, 415, &id(font_regular_14), esphome::display::COLOR_ON, esphome::display::TextAlign::TOP_CENTER,
-           "LilyGo T5 4.7\" E-Paper [H716]  •  GPIO21 Top Button Wake  •  15m USB-C Auto-Recovery Check");
+           "LilyGo T5 4.7\" E-Paper [H716]  •  Connect USB-C & Press GPIO21 Top Button to Wake");
 }
 
 // ==============================================================================
@@ -627,18 +627,18 @@ inline void render_tab_power(esphome::display::Display &it) {
     it.line(x_hyb, dy, x_hyb, dy + 3, esphome::display::COLOR_ON);
   }
 
-  // Plot 11-point piecewise linear 1S LiPo discharge curve (3.30V=0% .. 4.20V=100%)
+  // Plot 11-point empirical 1S 18650 discharge curve (3-Run Mean: 3.30V=0% .. 4.20V=100%)
   struct CurvePt { float v; float s; };
   static const CurvePt kCurve[11] = {
     {3.30f,   0.0f},
-    {3.61f,  10.0f},
-    {3.70f,  20.0f},
-    {3.75f,  30.0f},
-    {3.79f,  40.0f},
+    {3.56f,  10.0f},
+    {3.62f,  20.0f},
+    {3.70f,  30.0f},
+    {3.76f,  40.0f},
     {3.82f,  50.0f},
-    {3.87f,  60.0f},
-    {3.92f,  70.0f},
-    {3.98f,  80.0f},
+    {3.88f,  60.0f},
+    {3.96f,  70.0f},
+    {4.03f,  80.0f},
     {4.06f,  90.0f},
     {4.20f, 100.0f}
   };

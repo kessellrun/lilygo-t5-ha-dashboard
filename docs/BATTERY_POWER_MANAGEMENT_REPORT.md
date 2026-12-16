@@ -303,9 +303,9 @@ xychart-beta
 
 ---
 
-## 6. Next Steps
+## 6. Completed `v2.5.0` Release Actions
 
-1. **Full Discharge Data Collection:** Continue collecting Living Room (`ec3f769`) and Bedroom (`v2.4.0`) logs without recharging until battery charge reaches less than `10%`. This full discharge curve provides exact time-versus-voltage points for the `2,600 mAh` `18650` cell.
-2. **Calibrate Power Tab SoC Curve (`v2.5.0`):** Replace the generic `1S` LiPo 11-point lookup table in `lipo_power_manager.yaml`, `epd_dashboard_ui.h`, `remote_package.yaml`, and `simulator/simulator.js` with the measured `18650` discharge curve so the Power tab SoC graph and percentage match real battery behavior.
-3. **Harden Critical Battery Hibernate (`v2.5.0`):** Remove the `15 min` periodic wake timer from Critical Battery Hibernate so the device stays in indefinite Deep Sleep (zero timer wakes) until the user connects USB-C power and presses the `GPIO21` top wake button. Update the Critical Battery E-Paper screen message to instruct the user to connect USB-C power and press the wake button to resume.
-4. **Update Living Room Device:** After the Living Room discharge run reaches less than `10%`, flash `v2.5.0` to bring both devices onto the `8 s` wake fix, Screen-Safe Sleep Mode, calibrated `18650` SoC curve, and hardened Critical Battery Hibernate.
+1. **Full Discharge Data Collection:** Completed Living Room Window 5 (`197.2 h` / `8.22` days down to `8.6%`) and verified Bedroom Test 4 (`169.1 h` / `7.05` days, `46%`, `1.58 mV/h` over `147 h` post-OTA).
+2. **Calibrated Power Tab SoC Curve (`v2.5.0` — Implemented):** Replaced the generic `1S` LiPo 11-point lookup table in `lipo_power_manager.yaml`, `epd_dashboard_ui.h`, `remote_package.yaml`, and `simulator/simulator.js` with the 3-run Unified `18650` Curve (`4.20, 4.06, 4.03, 3.96, 3.88, 3.82, 3.76, 3.70, 3.62, 3.56, 3.30 V`).
+3. **Hardened Critical Battery Hibernate (`v2.5.0` — Implemented):** Removed all periodic timer wakes from `enter_critical_hibernate` so a depleted device stays in indefinite Deep Sleep (`GPIO21` `EXT0` wake only) until the user connects USB-C power and presses the top wake button. Updated the E-Paper critical lock screen message to match.
+4. **Home Assistant Phone Push Notifications (`v2.5.0` — Implemented):** Added `notify.notify` Companion App automations in `homeassistant/packages/lilygo_t5_dashboard.yaml` for both Living Room and Bedroom dashboards to alert when charging is needed (`< 15%` / `< 3.60 V`), on Critical Hibernate (`< 3.32 V`), and when charging is complete and ready to unplug (`>= 4.18 V` / `>= 98%` for `10 min`).

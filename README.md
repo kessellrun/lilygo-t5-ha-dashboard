@@ -1,6 +1,6 @@
 # LilyGo T5 4.7" E-Paper Touch `[H716]` — Home Assistant Smart Dashboard (1S LiPo / 18650 Edition)
 
-**Current Firmware:** `v2.4.1` (`esphome.project: kessellrun.lilygo-t5-dashboard`)
+**Current Firmware:** `v2.5.0` (`esphome.project: kessellrun.lilygo-t5-dashboard`)
 
 A complete, modular **ESPHome + Home Assistant** multi-tab capacitive touch dashboard engineered for the **LilyGo T5 4.7-Inch E-Paper Touch Non-Soldered Female Pin `[H716]`** (`ESP32-S3-WROOM-1-N16R8`, `16MB` Flash, `8MB` Octal PSRAM, `ED047TC1` `960×540` 16-grayscale E-Ink display, `GT911` capacitive touch, `PCF8563` RTC) running on a single-cell **`1S` `3.7V` LiPo or `18650` battery**.
 
@@ -16,7 +16,7 @@ Includes a **zero-dependency interactive HTML5 960×540 Hardware & Touch Simulat
    - **First-Time USB-C Flashing & Wireless OTA:** Putting the ESP32-S3 into Bootloader mode (`BOOT` + `RST`), flashing via Chrome/Edge (`web.esphome.io`), and pulling updates directly from GitHub via `esphome/remote_package.yaml`.
    - **Enabling Touch Control Permissions:** Checking *"Allow the device to perform Home Assistant actions"* in Home Assistant so tapping the screen toggles your lights, scenes, switches, and thermostat.
 2. **[Battery Power Management & Test Report (`docs/BATTERY_POWER_MANAGEMENT_REPORT.md`)](docs/BATTERY_POWER_MANAGEMENT_REPORT.md)** *(ASD-STE100 Simplified Technical English)*
-   - Full system power architecture, firmware optimization changelog (`503a09a` → `v2.4.1`), parallel Living Room & Bedroom `2,600 mAh` `18650` discharge test logs, and before/after Mermaid comparison charts showing an **`~8.8x` reduction in battery drain** (`13.9 mV/h` → `1.58 mV/h` across `147 h` / `6.1` days steady state).
+   - Full system power architecture, firmware optimization changelog (`503a09a` → `v2.5.0`), parallel Living Room & Bedroom `2,600 mAh` `18650` discharge test logs, and before/after Mermaid comparison charts showing an **`~8.8x` reduction in battery drain** (`13.9 mV/h` → `1.58 mV/h` across `147 h` / `6.1` days steady state).
 3. **[Hardware Pinout, 40-Pin Female Header & LiPo Battery Guide (`docs/LIPO_HARDWARE_GUIDE.md`)](docs/LIPO_HARDWARE_GUIDE.md)**
    - Complete internal ESP32-S3 GPIO map for the `[H716]` board, safe pins on the 40-pin non-soldered female socket, optional `BME280`/`SHT4x` wiring, and battery runtime math.
 4. **[Open-Source References & Architectural Lineage (`docs/OPEN_SOURCE_REFERENCES.md`)](docs/OPEN_SOURCE_REFERENCES.md)**
@@ -24,7 +24,7 @@ Includes a **zero-dependency interactive HTML5 960×540 Hardware & Touch Simulat
 
 ---
 
-## Key Features (`v2.4.0`)
+## Key Features (`v2.5.0`)
 
 ### 1. 4-Tab Interactive Capacitive Touch UI (`960×540` 16-Grayscale)
 - **Persistent Top Status Bar (`y: 0..56`):** Live time (`12h AM/PM` or `24h`) and date (backed by the onboard `PCF8563` RTC), Wi-Fi RSSI bars, active Power Profile & Away Sleep pill (`AWAY SLEEP (6H)` when `zone.home == 0`), 1S battery gauge (`SoC % + Voltage + Charging icon`), plus quick-tap **`[CLEAN]`** (2-pass white-wipe anti-ghosting refresh) and **`[SLEEP]`** buttons.
@@ -63,12 +63,12 @@ Explore the dashboard and test touch coordinates without hardware:
 
 ---
 
-## Current Status & Upcoming (`v2.5.0` Roadmap)
+## Release Highlights (`v2.5.0`)
 
-- **Active Parallel A/B Discharge Test:** Living Room (`ec3f769`) **completed** at `197.2 h` (`8.22` days, `8.6%`), and Bedroom (`v2.4.0`) is at `169.1 h` (`7.05` days, `46%`, `1.58 mV/h` over `147 h` steady state) on `2,600 mAh` `18650` cells (see [`docs/BATTERY_POWER_MANAGEMENT_REPORT.md`](docs/BATTERY_POWER_MANAGEMENT_REPORT.md)).
-- **Planned `v2.5.0` Updates (after discharge curves complete):**
-  1. **Empirical `18650` SoC Curve Calibration:** Replace the generic `1S` LiPo 11-point voltage table with the measured `2,600 mAh` `18650` discharge curve across firmware and simulator.
-  2. **Indefinite Critical Battery Hibernate:** Remove the `15 min` periodic check wake in Critical Battery Hibernate so a depleted device stays in indefinite Deep Sleep (zero timer wakes) until the user connects USB-C power and presses the `GPIO21` top wake button, with updated on-screen instructions.
+- **Empirical 3-Run `18650` SoC Curve:** Calibrated across 3 independent discharge runs (`W2`, `W3`, and `W5` `8.22`-day run) in firmware and simulator (`4.20 V → 3.30 V`).
+- **Indefinite Critical Battery Hibernate (`< 3.32 V`):** Zero timer wakes when depleted to protect cells during extended absences; plug in USB-C and press the top `GPIO21` wake button to resume.
+- **Momentary Scene Buttons (`v2.4.1+`):** Scene cards flash dark **`ACTIVATED`** for `3 s`, auto-revert to white **`TAP TO RUN`**, and record **`Last Scene`** in the bottom status strip.
+- **Home Assistant Phone Push Notifications:** Mobile Companion App alerts (`notify.notify`) when either dashboard needs charging (`< 15%` / `< 3.60 V`), enters Critical Hibernate (`< 3.32 V`), or finishes charging and is ready to unplug (`>= 4.18 V` / `>= 98%` for `10 min`).
 
 ---
 
